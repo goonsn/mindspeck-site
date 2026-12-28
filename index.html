@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mindspeck, the second brain that builds itself</title>
+<meta name="description" content="Every chat message, note and file you have becomes one dot in a brain you can turn, open and search. Free for Windows and Android. Your notes stay on your computer.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://mindspeck.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mindspeck.com/">
+<meta property="og:title" content="Mindspeck, the second brain that builds itself">
+<meta property="og:description" content="Every chat message, note and file you have becomes one dot in a brain you can turn, open and search.">
+<meta property="og:image" content="https://mindspeck.com/assets/media/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="assets/font/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/shapes/brain.bin" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#start">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="#start"><img src="assets/logo.svg" alt="" width="34" height="34"><span data-name>Mindspeck</span></a>
+  <nav aria-label="Main">
+    <a class="wide" href="#app">The app</a>
+    <a class="wide" href="#private">Privacy</a>
+    <a class="wide" href="https://github.com/goonsn/dotmind" data-link="source">Source</a>
+    <a class="line" href="#download">Download</a>
+  </nav>
+</header>
+<nav class="rail" aria-label="Where you are"></nav>
+
+<canvas id="dots" tabindex="0" role="img" aria-label="A shape made of thousands of coloured dots. Drag it, or use the left and right arrow keys, to turn it."></canvas>
+<noscript><style>.stage .pin{--in:1}.projects,.try,.kinds,#kind-says,.stage[data-shape] .slot{display:none}.stage:first-of-type .slot{display:block;background:url(assets/media/still.jpg) center/contain no-repeat}.stage{height:auto!important}</style></noscript>
+<div class="ring" hidden></div>
+<div class="entry" hidden aria-hidden="true"><header><i></i><b></b><small></small></header><p></p></div>
+
+<main>
+  <section class="stage first" id="start" data-shape="brain" data-label="Start">
+    <div class="pin">
+      <div class="text">
+        <h1>The second brain that builds itself</h1>
+        <p class="lead">Every chat message, note and file you have becomes one dot. <span data-name>Mindspeck</span> keeps them on your computer and arranges them into something you can turn, open and search.</p>
+        <div class="get">
+          <a class="solid for-windows" href="https://github.com/goonsn/dotmind/releases/latest/download/Dotmind-Setup.exe" data-link="windows">Download for Windows</a>
+          <a class="line for-android" href="https://github.com/goonsn/dotmind/releases/latest/download/Dotmind.apk" data-link="android">Download for Android</a>
+          <a class="line" href="#download" data-link="mac" data-mac hidden>Download for Mac</a>
+        </div>
+        <p class="small">Free. <span data-mac-soon>Mac version is coming.</span></p>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage" id="dot" data-shape="brain2" data-label="Dots">
+    <div class="pin">
+      <div class="text">
+        <h2>One dot, one entry</h2>
+        <p>A question you asked an AI. The answer. A note, a file. Each project has its own colour.</p>
+        <p><span class="mouse">Point at</span><span class="finger">Tap</span> a dot to read it, or pick a project to see where it lives. The entries on this page are made up.</p>
+        <div class="projects" role="group" aria-label="Light up a project"></div>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage flip" id="body" data-shape="skeleton" data-label="Body">
+    <div class="pin">
+      <div class="text">
+        <h2>The same dots make a body</h2>
+        <p>Pick another shape and every dot walks to its new place. The bones and organs are made from models of a real human body.</p>
+        <p>In the app the skeleton has points you can take hold of. Pull an arm, let go, and it swings back.</p>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage" id="heart" data-shape="heart" data-label="Heart">
+    <div class="pin">
+      <div class="text">
+        <h2>The heart keeps your pace</h2>
+        <p>It beats faster on days you wrote a lot, and a little slower on quiet ones. Try it.</p>
+        <div class="try">
+          <label for="day">Written today <output id="written" for="day">12 entries</output></label>
+          <input id="day" type="range" min="0" max="60" value="12">
+          <output id="beat" for="day">62 beats a minute</output>
+        </div>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage flip" id="cells" data-shape="cell" data-label="Cells">
+    <div class="pin">
+      <div class="text">
+        <h2>Click an organ and go in</h2>
+        <p>You pass through the tissue and come out among its cells. Every speck in there still opens the note it stands for.</p>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage" id="dna" data-shape="dna" data-label="DNA">
+    <div class="pin">
+      <div class="text">
+        <h2>All the way down to DNA</h2>
+        <p>Nerve cells, blood, a virus, a strand of DNA. There are 25 shapes, and your dots can fly from any of them into any other.</p>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage flip" id="eye" data-shape="eye" data-label="Eye">
+    <div class="pin">
+      <div class="text">
+        <h2>The eye follows you</h2>
+        <p class="mouse">Move your mouse. It looks where you go, and now and then it blinks.</p>
+        <p class="finger">Touch the screen. It looks where your finger is, and now and then it blinks.</p>
+        <p>You can switch that off in the app if you would rather not be watched.</p>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="stage chart" id="charts" data-shape="chart" data-label="Charts">
+    <div class="pin">
+      <div class="text">
+        <h2>Then lay it all out</h2>
+        <p id="kind-says">When did each project take up your time?</p>
+        <div class="kinds" role="group" aria-label="Pick a chart">
+          <button type="button" data-kind="timeline" aria-pressed="true" data-says="When did each project take up your time?">Timeline</button>
+          <button type="button" data-kind="table" aria-pressed="false" data-says="How much did you write, month by month?">Table</button>
+          <button type="button" data-kind="planets" aria-pressed="false" data-says="How big is each project next to the others?">Planets</button>
+          <button type="button" data-kind="tree" aria-pressed="false" data-says="Which limbs have grown the most?">Tree</button>
+        </div>
+      </div>
+      <div class="slot"><div class="labels" aria-hidden="true"></div></div>
+    </div>
+  </section>
+
+  <section class="solid-part" id="app" data-label="The app">
+    <div class="head">
+      <h2>This is the app</h2>
+      <p>Filmed in the app itself, with a made-up record of 5,367 entries.</p>
+    </div>
+    <figure class="film big">
+      <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/body.jpg" aria-label="The whole body comes apart into labelled organs and goes back together"><source src="assets/media/body.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+      <figcaption><h3>Take the body apart</h3><p>One key pulls every organ out and names it, with the number of entries it holds. The same key puts it back.</p></figcaption>
+    </figure>
+    <div class="films">
+      <figure class="film">
+        <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/time.jpg" aria-label="The dots appear month by month, from the first entry to today"><source src="assets/media/time.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+        <figcaption><h3>Move through time</h3><p>The time machine plays your record from the first entry to today. You can save it as a film.</p></figcaption>
+      </figure>
+      <figure class="film">
+        <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/fly.jpg" aria-label="Flying between the dots, with notes opening next to them"><source src="assets/media/fly.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+        <figcaption><h3>Fly inside</h3><p>Steer between your notes. The ones you pass open beside you.</p></figcaption>
+      </figure>
+      <figure class="film">
+        <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/grab.jpg" aria-label="The skeleton's hand and foot are pulled up and swing back"><source src="assets/media/grab.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+        <figcaption><h3>Shake a hand</h3><p>It has no use at all. It is just good to have.</p></figcaption>
+      </figure>
+      <figure class="film">
+        <div><img src="assets/media/table.jpg" width="1280" height="800" loading="lazy" alt="A table with projects down the side, months across the top and a small field of dots in every cell"></div>
+        <figcaption><h3>Read it as a table</h3><p>Ask for projects by month and you get exactly that, still in dots.</p></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="solid-part daily" id="daily" data-label="Every day">
+    <div class="head"><h2>Useful on a normal day</h2></div>
+    <figure class="film big shot">
+      <div><img src="assets/media/search.jpg" width="1440" height="720" loading="lazy" alt="Searching for the flood. A list shows a note and the chat messages that mention it, each with its date"></div>
+    </figure>
+    <dl>
+      <div><dt>Search and ask</dt><dd>Type a few words to find them everywhere, or ask a question and see the answer light up.</dd></div>
+      <div><dt>Bring in what you have</dt><dd>Exports from Claude, ChatGPT and Gemini, chats from Claude Code and Codex, Obsidian vaults and any folder of notes.</dd></div>
+      <div><dt>Let an AI tidy up</dt><dd>It can file your chats into projects and write notes from them. Everything it does can be undone.</dd></div>
+      <div><dt>Share it with other assistants</dt><dd>If you allow it, the assistants you already use can look things up in your record.</dd></div>
+      <div><dt>Take it with you</dt><dd>The Android app holds the whole record. It syncs with your computer over your own Wi-Fi, without an account.</dd></div>
+    </dl>
+  </section>
+
+  <section class="solid-part" id="private" data-label="Privacy">
+    <div class="head">
+      <h2>Your record is one file on your computer</h2>
+      <p>There is no server of ours behind it, and no account to make. It works without internet.</p>
+    </div>
+    <table>
+      <caption>What leaves your computer, and when</caption>
+      <thead><tr><th scope="col">When you</th><th scope="col">What leaves</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Search, read, write, turn the brain</th><td>Nothing</td></tr>
+        <tr><th scope="row">Use an AI company’s model</th><td>What you ask and the text it needs for that, to that company</td></tr>
+        <tr><th scope="row">Ask a model on your own computer</th><td>Nothing</td></tr>
+        <tr><th scope="row">Let other assistants read</th><td>What they ask for. This is off until you switch it on</td></tr>
+        <tr><th scope="row">Mark an entry as private</th><td>It is never given to an assistant</td></tr>
+        <tr><th scope="row">Sync with your phone</th><td>Nothing goes online. The two talk over your own Wi-Fi</td></tr>
+        <tr><th scope="row">Leave the app open</th><td>Now and then it asks GitHub if there is a new version</td></tr>
+      </tbody>
+    </table>
+    <p class="after">You don’t have to take our word for it. <a href="https://github.com/goonsn/dotmind" data-link="source">The source is on GitHub</a>, and there is a short <a href="privacy.html">privacy page</a>.</p>
+  </section>
+
+  <section class="stage last" id="download" data-shape="logo" data-label="Download">
+    <div class="pin">
+      <div class="slot"></div>
+      <div class="text">
+        <h2>Start with one dot</h2>
+        <div class="doors">
+          <div>
+            <a class="solid for-windows" href="https://github.com/goonsn/dotmind/releases/latest/download/Dotmind-Setup.exe" data-link="windows">Download for Windows</a>
+            <p>The setup isn’t signed yet, so Windows may show a blue warning. Choose “More info”, then “Run anyway”.</p>
+          </div>
+          <div>
+            <a class="line for-android" href="https://github.com/goonsn/dotmind/releases/latest/download/Dotmind.apk" data-link="android">Download for Android</a>
+            <p>Android asks if your browser may install apps. Allow it, then open the file.</p>
+          </div>
+          <div data-mac-soon>
+            <span class="soon">Mac version is coming</span>
+            <p>It is being prepared now.</p>
+          </div>
+          <div data-mac hidden>
+            <a class="line" href="#download" data-link="mac">Download for Mac</a>
+            <p>Open the file and drag the app into Applications.</p>
+          </div>
+        </div>
+        <p class="small" data-old>The app was called <span data-old-name>Dotmind</span> before, and still says so on the file and inside. It is the same app.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b data-name>Mindspeck</b> is free, and its <a href="https://github.com/goonsn/dotmind" data-link="source">source is on GitHub</a>.</p>
+  <p><a href="privacy.html">Privacy</a></p>
+  <p>The brain, the skeleton and the heart are made from <a href="https://lifesciencedb.jp/bp3d/">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>. They were turned into dots.</p>
+</footer>
+<script src="js/config.js"></script>
+<script src="js/entries.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/dots.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
