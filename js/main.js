@@ -141,9 +141,6 @@
     if (trans) { trans.next = true; trans.done = go; } else void go();
   }
 
-  // The eye blinks by itself.
-  let blink = 2.6, lid = 0; const wink = (dt) => { blink -= dt; if (blink < -0.3) blink = Math.random() < 0.14 ? 0.13 : 2.6 + 4.8 * Math.random(); const t = -blink / 0.3; lid = t <= 0 ? 0 : t < 0.38 ? t / 0.38 : t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.5); lid = lid * lid * (3 - 2 * lid); };
-
   let last = 0, slow = 0, count = 0, running = false; const stats = (window.__dots = { frames: 0, get level() { return level; }, get pos() { return pos; }, get ratio() { return ratio; } });
   const visible = () => stages.some((s) => scrollY + V > s.top && scrollY < s.top + s.high);
   function frame(now) {
@@ -155,9 +152,9 @@
     let fade = 1; if (quiet() && t > 0 && t < 1) { fade = Math.abs(2 * t - 1); t = t < 0.5 ? 0 : 1; }
     const at = !trans && (t === 0 || t === 1) ? (t ? b : a) : null, here = trans ? -1 : Math.round(pos);
     hot = over >= 0 ? over : picked; const hotter = hot >= 0 && Math.abs(pos - 1) < 0.5 && !trans ? 1 : 0; if (hot < 0) hot = frame.hot ?? -1; else frame.hot = hot; hotK += (hotter - hotK) * (quiet() ? 1 : 1 - Math.exp(-dt * 8));
-    const secs = 60 / bpm; thump = quiet() ? 0 : (thump + dt / secs) % 1; wink(dt);
+    const secs = 60 / bpm; thump = quiet() ? 0 : (thump + dt / secs) % 1;
     { const e = slotOf(stages.findIndex((s) => s.name === "eye")), fresh = ptr.at > now - 6000 || ptr.on, dx = fresh ? ptr.x - e.box[0] - e.box[2] / 2 : Math.sin(time * 0.7) * 160 + Math.sin(time * 1.9) * 60, dy = fresh ? ptr.y - e.box[1] - e.box[3] / 2 : Math.sin(time * 0.53) * 90, lim = (v) => Math.max(-0.4, Math.min(0.4, v * 0.75)); const q = quiet() ? 0 : 1 - Math.exp(-dt * 9); look.yaw += (lim(Math.atan2(dx, V * 0.5)) - look.yaw) * q; look.pitch += (lim(Math.atan2(dy, V * 0.5)) - look.pitch) * q; }
-    gfx.draw(a, b, t, { time, fade, hot, hotK, stir: 1, lid: [quiet() ? 0 : lid, 1], gaze: times(turnY(look.yaw), turnX(look.pitch)), secs, thump: thump * secs });
+    gfx.draw(a, b, t, { time, fade, hot, hotK, stir: 1, pupil: 1, gaze: times(turnY(look.yaw), turnX(look.pitch)), secs, thump: thump * secs });
     const chartOn = at && here === CHARTS; labels(at, !!chartOn); hit = at && here < CHARTS + 1 ? (ptr.moved ? pick(at) : hit) : -1; ptr.moved = false; if (at && !ptr.on) hit = -1; tell(at);
     stats.frames++;
     // On a weak computer: fewer pixels first, then fewer dots.

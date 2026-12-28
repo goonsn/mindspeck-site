@@ -6,7 +6,7 @@
   attribute vec3 aPos, bPos, aFace, bFace; attribute float aMark, bMark, aLight, bLight; attribute vec4 own;
   uniform mat3 uRa, uRb; uniform vec3 uOffA, uOffB; uniform float uUnitA, uUnitB, uSizeA, uSizeB, uJitA, uJitB, uWhiteA, uWhiteB, uGainA, uGainB, uFlatA, uFlatB, uWoodA, uWoodB;
   uniform float uT, uTime, uAspect, uPx, uPass, uFade, uHot, uHotK, uStir; uniform vec3 uCa[10], uCb[10];
-  uniform vec2 uEye, uHeart, uLid; uniform vec3 uThump; uniform mat3 uGaze;
+  uniform vec2 uEye, uHeart; uniform float uPupil; uniform vec3 uThump; uniform mat3 uGaze;
   varying vec3 vCol; varying float vPx;
   const vec3 LIGHT = vec3(-.42, .62, .66);
   float hump(float x, float a, float b, float c, float d) { return smoothstep(a, b, x) * (1. - smoothstep(c, d, x)); }
@@ -21,15 +21,13 @@
     glow = mid * a + low * hump(x - .1 * length(m), .13, .22, .24, .5) + .8 * up * hump(x - .08 * l.y, .2, .3, .33, .6);
     return l + d;
   }
-  // The lid is the white of the eye itself, which closes over the iris.
-  vec3 lid(vec3 p) {
+  // The pupil opens and closes.
+  vec3 iris(vec3 p) {
     vec3 c = vec3(.00224, 0., .62525), d = p - c; float l = length(d), r = length(d.xy); if (d.z <= 0.) return p;
-    if (l < .83) { if (r < .492) { float w = r < .186 ? r * uLid.y : mix(.186 * uLid.y, .492, (r - .186) / .306); p.xy = c.xy + d.xy * w / max(r, .0001); } return p; }
-    if (uLid.x <= 0.) return p;
-    float x = abs(d.x), up = d.y < 0. ? -1. : 1., top = sqrt(max(l * l - x * x, .0001)), edge = sqrt(max(.2916 - x * x, 0.)), h = min(abs(d.y), top), t = clamp((h - edge) / max(top - edge, .0001), 0., 1.), meet = -.17 * (1. - smoothstep(.3, .86, x)) - up * .01;
-    float y = mix(d.y, mix(meet, up * top, t), uLid.x * (1. - smoothstep(.8, .9, x))); return vec3(p.x, c.y + y, c.z + sqrt(max(l * l - x * x - y * y, 0.)));
+    if (l < .83) { if (r < .492) { float w = r < .186 ? r * uPupil : mix(.186 * uPupil, .492, (r - .186) / .306); p.xy = c.xy + d.xy * w / max(r, .0001); } return p; }
+    return p;
   }
-  vec3 gaze(vec3 p) { vec3 c = vec3(.00224, 0., .62525); return c + uGaze * (lid(p) - c); }
+  vec3 gaze(vec3 p) { vec3 c = vec3(.00224, 0., .62525); return c + uGaze * (iris(p) - c); }
   void main() {
     vec3 a = aPos * uUnitA, b = bPos * uUnitB, na = aFace, nb = bFace; float glow = 0., g;
     if (uHeart.x > .5) { a = pump(a, g); glow += g * (1. - uT); } if (uHeart.y > .5) { b = pump(b, g); glow += g * uT; }
@@ -104,7 +102,7 @@
         const gap = (f.size ?? f.gap) * s.scale; gl.uniform1f(u["uSize" + k], f.size ? gap : Math.max(0.0032, Math.min(0.0078, gap * 0.4))); gl.uniform1f(u["uJit" + k], (f.gap ?? 0) * f.jitter * 0.62); gl.uniform1f(u["uWhite" + k], f.white ?? 0); gl.uniform1f(u["uGain" + k], f.gain ?? 1); gl.uniform1f(u["uFlat" + k], f.flat ? 1 : 0); gl.uniform1f(u["uWood" + k], f.wood ? 1 / 8000 : 0);
       });
       gl.uniform2f(u.uEye, a.shape.eye ? 1 : 0, b.shape.eye ? 1 : 0); gl.uniform2f(u.uHeart, a.shape.heart && o.thump ? 1 : 0, b.shape.heart && o.thump ? 1 : 0);
-      gl.uniform2fv(u.uLid, o.lid); gl.uniformMatrix3fv(u.uGaze, false, o.gaze); gl.uniform3f(u.uThump, 1, o.secs, o.thump);
+      gl.uniform1f(u.uPupil, o.pupil); gl.uniformMatrix3fv(u.uGaze, false, o.gaze); gl.uniform3f(u.uThump, 1, o.secs, o.thump);
       gl.uniform1f(u.uT, t); gl.uniform1f(u.uTime, o.time); gl.uniform1f(u.uAspect, this.w / this.h); gl.uniform1f(u.uPx, this.canvas.height / 2); gl.uniform1f(u.uFade, o.fade); gl.uniform1f(u.uHot, o.hot); gl.uniform1f(u.uHotK, o.hotK); gl.uniform1f(u.uStir, o.stir);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const n = Math.floor(N * this.share), bare = !(a.shape.jitter || b.shape.jitter);
       for (let i = 0; i < (bare ? 1 : this.passes); i++) { gl.uniform1f(u.uPass, i); gl.drawArrays(gl.POINTS, 0, n); }
