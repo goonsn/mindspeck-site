@@ -4,7 +4,6 @@
   // Names and links come from config.js.
   $$("[data-name]").forEach((e) => { e.textContent = S.name; });
   $$("[data-link]").forEach((e) => { if (S[e.dataset.link]) e.href = S[e.dataset.link] + (e.dataset.more ?? ""); });
-  if (!S.oldName) $$("[data-old]").forEach((e) => e.remove()); else $$("[data-old-name]").forEach((e) => { e.textContent = S.oldName; });
   if (S.macReady && S.mac) { $$("[data-mac-soon]").forEach((e) => e.remove()); $$("[data-mac]").forEach((e) => { e.hidden = false; }); }
   const android = /Android/i.test(navigator.userAgent); document.documentElement.classList.toggle("on-android", android);
 
