@@ -51,12 +51,13 @@
     vec3 fa = normalize(uRa * na + vec3(0., 0., 1e-4)), fb = normalize(uRb * nb + vec3(0., 0., 1e-4)); float ha = step(.1, dot(na, na)), hb = step(.1, dot(nb, nb));
     float lita = mix(1., (.62 + .5 * max(dot(fa, LIGHT), 0.) + .22 * pow(max(1. - abs(fa.z), 0.), 2.5)) * mix(.1, 1., smoothstep(-.3, .12, fa.z)), ha), litb = mix(1., (.62 + .5 * max(dot(fb, LIGHT), 0.) + .22 * pow(max(1. - abs(fb.z), 0.), 2.5)) * mix(.1, 1., smoothstep(-.3, .12, fb.z)), hb);
     float lit = mix(aLight * lita * uGainA, bLight * litb * uGainB, e); lit = max(lit, way * .42) * mix(1., clamp(1.05 + v.z * .28, .5, 1.25), mix(1. - uFlatA, 1. - uFlatB, e));
-    int p = int(own.x + .5); vec3 c1 = vec3(1.), c2 = vec3(1.); for (int i = 0; i < 10; i++) if (i == p) { c1 = uCa[i]; c2 = uCb[i]; }
-    float tide = .5 + .5 * sin(uTime * .21 + v.x * 1.7 + v.y * 1.2 + own.x * .8);
+    // Ten is added to the project of a dot that was searched for.
+    float mine = mod(own.x + .5, 10.) - .5; int p = int(mine + .5); vec3 c1 = vec3(1.), c2 = vec3(1.); for (int i = 0; i < 10; i++) if (i == p) { c1 = uCa[i]; c2 = uCb[i]; }
+    float tide = .5 + .5 * sin(uTime * .21 + v.x * 1.7 + v.y * 1.2 + mine * .8);
     vec3 col = mix(c1, c2, tide); float some = step(247., own.z) * step(uPass, .5); col = mix(col, vec3(.86, .95, 1.), some * .55);
     // Wood and ground have no project.
     float wood = mix(aMark * uWoodA, bMark * uWoodB, e); col = mix(col, vec3(.58, .62, .66), wood * .8);
-    float sat = uPass > .5 ? .55 : 1.2; float hot = uHot < -.5 ? 1. : (abs(own.x - uHot) < .5 ? 1.45 : .13); lit *= mix(1., hot, uHotK);
+    float sat = uPass > .5 ? .55 : 1.2; float hot = uHot < -.5 ? 1. : ((uHot > 9.5 ? own.x > 9.5 : abs(mine - uHot) < .5) ? 1.45 : .13); lit *= mix(1., hot, uHotK);
     col = col * lit * sat * 1.18 + glow * .16 * lit * vec3(.7, .9, 1.); float white = mix(uWhiteA, uWhiteB, e); col = mix(col, vec3(1.), white);
     vCol = col * uFade;
     float size = mix(uSizeA, uSizeB, e) * mix(uPass > .5 ? .62 : 1., 1., white) * (1. + some * .22 * (1. - white)); vPx = max(1.25, size * uPx / w); gl_PointSize = vPx + 1.;
@@ -84,9 +85,11 @@
       this.passes = 3; this.share = 1; this.bound = [];
     }
     own(projects) {
-      const gl = this.gl, r = window.Shapes.random(12), b = new Uint8Array(N * 4); for (let i = 0; i < N; i++) b.set([projects[i], r() * 256, r() * 256, r() * 256], i * 4);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, b, gl.STATIC_DRAW); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_BYTE, false, 4, 0);
+      const gl = this.gl, r = window.Shapes.random(12), b = this.mine = new Uint8Array(N * 4); for (let i = 0; i < N; i++) b.set([projects[i], r() * 256, r() * 256, r() * 256], i * 4);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.ownBuffer = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, b, gl.STATIC_DRAW); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_BYTE, false, 4, 0);
     }
+    /** `lit` says for every dot if it was searched for. */
+    find(lit) { const gl = this.gl, b = this.mine; for (let i = 0; i < N; i++) b[i * 4] = b[i * 4] % 10 + (lit[i] ? 10 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, this.ownBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b); }
     load(shape) { const gl = this.gl; shape.buffer ??= gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffer); gl.bufferData(gl.ARRAY_BUFFER, shape.block.buffer, gl.STATIC_DRAW); this.bound = []; return shape; }
     free(shape) { if (shape?.buffer) this.gl.deleteBuffer(shape.buffer); }
     bind(shape, side) {
@@ -107,18 +110,27 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const n = Math.floor(N * this.share), bare = !(a.shape.jitter || b.shape.jitter);
       for (let i = 0; i < (bare ? 1 : this.passes); i++) { gl.uniform1f(u.uPass, i); gl.drawArrays(gl.POINTS, 0, n); }
     }
+    /** How long the drawing itself takes. Reading one point back waits until it is done. */
+    timed(...how) { const gl = this.gl, one = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); wait(); const t = performance.now(); this.draw(...how); wait(); return performance.now() - t; }
   }
 
-  // Without WebGL the shape is drawn once, by hand.
+  // Without WebGL each shape is drawn once, by hand, and kept. After that it only has to be copied.
   class Still {
-    constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext("2d"); this.still = true; }
-    own(p) { this.p = p; } load(s) { return s; } free() {}
-    size(w, h, ratio) { this.w = w; this.h = h; this.ratio = ratio; this.canvas.width = Math.round(w * ratio); this.canvas.height = Math.round(h * ratio); }
+    constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext("2d"); this.still = true; this.kept = new Map(); this.lit = []; }
+    own(p) { this.p = p; } find(lit) { this.lit = lit; this.kept.clear(); } load(s) { return s; } free(s) { this.kept.delete(s); }
+    size(w, h, ratio) { const W = Math.round(w * ratio), H = Math.round(h * ratio); this.w = w; this.h = h; this.ratio = ratio; if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; this.kept.clear(); } }
     draw(a, b, t, o) {
-      const s = t < 0.5 ? a : b, f = s.shape, k = f.block, c = this.c, H = this.canvas.height / 2, W = this.canvas.width / 2, rows = Array.from({ length: N }, (_, i) => i), z = new Float32Array(N), out = new Float32Array(N * 3); c.fillStyle = "#000"; c.fillRect(0, 0, W * 2, H * 2);
-      for (let i = 0; i < N; i++) { const v = apply(s.m, k.at(i, 0) * k.unit, k.at(i, 1) * k.unit, k.at(i, 2) * k.unit), nx = k.b[i * 12 + 8] / 127, ny = k.b[i * 12 + 9] / 127, nz = k.b[i * 12 + 10] / 127; let l = k.b[i * 12 + 11] / 127; if (nx || ny || nz) { const n = apply(s.m, nx, ny, nz).map((q) => q / s.scale); l *= n[2] < 0 ? 0.12 : 0.25 + 0.9 * Math.max(0, -0.42 * n[0] + 0.62 * n[1] + 0.66 * n[2]); } const w = 1 - v[2] / 5.2; z[i] = v[2]; out.set([W + (v[0] / w + s.off[0]) * H, H - (v[1] / w + s.off[1]) * H, l], i * 3); }
+      const s = t < 0.5 ? a : b, hot = o.hotK > 0.5 ? o.hot : -1, key = `${hot} ${s.m}`, c = this.c, H = this.canvas.height / 2; let k = this.kept.get(s.shape);
+      if (k?.key !== key) { k = this.sketch(s, hot); k.key = key; this.kept.delete(s.shape); this.kept.set(s.shape, k); if (this.kept.size > 3) this.kept.delete(this.kept.keys().next().value); }
+      c.globalAlpha = 1; c.fillStyle = "#000"; c.fillRect(0, 0, this.canvas.width, this.canvas.height); c.globalAlpha = o.fade; c.drawImage(k, Math.round(s.off[0] * H), Math.round(-s.off[1] * H));
+    }
+    sketch(s, hot) {
+      const page = document.createElement("canvas"); page.width = this.canvas.width; page.height = this.canvas.height;
+      const f = s.shape, k = f.block, c = page.getContext("2d"), H = page.height / 2, W = page.width / 2, rows = Array.from({ length: N }, (_, i) => i), z = new Float32Array(N), out = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) { const v = apply(s.m, k.at(i, 0) * k.unit, k.at(i, 1) * k.unit, k.at(i, 2) * k.unit), nx = k.b[i * 12 + 8] / 127, ny = k.b[i * 12 + 9] / 127, nz = k.b[i * 12 + 10] / 127; let l = k.b[i * 12 + 11] / 127; if (nx || ny || nz) { const n = apply(s.m, nx, ny, nz).map((q) => q / s.scale); l *= n[2] < 0 ? 0.12 : 0.25 + 0.9 * Math.max(0, -0.42 * n[0] + 0.62 * n[1] + 0.66 * n[2]); } const w = 1 - v[2] / 5.2; z[i] = v[2]; out.set([W + v[0] / w * H, H - v[1] / w * H, l], i * 3); }
       rows.sort((x, y) => z[x] - z[y]); const px = Math.max(1.5, (f.size ? f.size * s.scale : 0.006) * H);
-      for (const i of rows) { const hot = o.hotK > 0.5 && o.hot >= 0 ? (this.p[i] === o.hot ? 1.4 : 0.15) : 1, l = out[i * 3 + 2] * 1.25 * hot, q = f.white ? [255, 255, 255] : PROJECTS[this.p[i]].a.map((v) => Math.min(255, v * l) | 0); c.fillStyle = `rgb(${q})`; c.fillRect(out[i * 3], out[i * 3 + 1], px, px); }
+      for (const i of rows) { const lit = hot < 0 ? 1 : (hot > 9 ? this.lit[i] : this.p[i] === hot) ? 1.4 : 0.15, l = out[i * 3 + 2] * 1.25 * lit, q = f.white ? [255, 255, 255] : PROJECTS[this.p[i]].a.map((v) => Math.min(255, v * l) | 0); c.fillStyle = `rgb(${q})`; c.fillRect(out[i * 3], out[i * 3 + 1], px, px); }
+      return page;
     }
   }
   window.Dots = { Dots, Still, turnX, turnY, times, apply };

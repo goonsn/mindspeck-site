@@ -47,8 +47,8 @@
   // How much of each project there is in each month. Made up, like all the entries on this page.
   const share = PROJECTS.map((_, p) => { const r = random(40 + p), a = r() * 6.3, b = r() * 6.3, c = 0.35 + 0.4 * r(); return (x) => Math.max(0.16, 1 + c * Math.sin(x * 5.2 + a) + 0.34 * Math.sin(x * 11 + b)); });
 
-  function timeline(wide) {
-    const block = new Block(null, 2), K = 160, X = wide * 0.985, thick = PROJECTS.map(() => new Float64Array(K + 1)), all = new Float64Array(K + 1);
+  function timeline(wide, px) {
+    const block = new Block(null, 4), K = 160, X = wide * 0.985, thick = PROJECTS.map(() => new Float64Array(K + 1)), all = new Float64Array(K + 1);
     PROJECTS.forEach((p, j) => { let sum = 0; for (let k = 0; k <= K; k++) sum += thick[j][k] = share[j](k / K); for (let k = 0; k <= K; k++) { thick[j][k] *= p.many / sum; all[k] += thick[j][k]; } });
     const top = Math.max(...all), labels = [], floor = all.map((v) => (0.94 * v) / top);
     PROJECTS.forEach((p, j) => {
@@ -61,7 +61,7 @@
       }
       settle(block, j, spots);
       let best = 0, most = 0; for (let k = 24; k < K - 24; k++) if (thick[j][k] > most) { most = thick[j][k]; best = k; }
-      if ((1.88 * most) / top > 0.1 && (wide > 1.2 || j < 9)) labels.push({ x: (best / K * 2 - 1) * X, y: floor[best] - (0.94 * thick[j][best]) / top, text: p.name, tag: true });
+      if ((1.88 * most) / top > Math.max(0.1, 40 / px[1]) && (wide > 1.2 || j < 9)) labels.push({ x: (best / K * 2 - 1) * X, y: floor[best] - (0.94 * thick[j][best]) / top, text: p.name, tag: true });
       for (let k = 0; k <= K; k++) floor[k] -= (1.88 * thick[j][k]) / top;
     });
     MONTHS.forEach((m, i) => { if (wide > 1.2 || i % 3 === 0) labels.push({ x: ((i + 0.5) / 14 * 2 - 1) * X, y: -1.05, text: m, below: true }); });
@@ -71,7 +71,7 @@
   // Five dots lie on every spot, so there is room to see each one.
   function table(wide, px) {
     const PILE = 5;
-    const block = new Block(null, 2), small = px[0] < 560, left = (small ? 92 : 150) / px[0] * 2 * wide, W = (wide * 2 - left) / 14, H = 1.94 / 10, labels = [];
+    const block = new Block(null, 4), small = px[0] < 560, left = (small ? 92 : 150) / px[0] * 2 * wide, W = (wide * 2 - left) / 14, H = 1.94 / 10, labels = [];
     const counts = PROJECTS.map((p, j) => { const w = MONTHS.map((_, m) => share[j]((m + 0.5) / 14)), s = w.reduce((a, b) => a + b), c = w.map((v) => Math.floor(v / s * p.many)); for (let k = 0, rest = p.many - c.reduce((a, b) => a + b); rest > 0; rest--, k++) c[k % 14]++; return c; });
     const most = Math.ceil(Math.max(...counts.flat()) / PILE), cw = W * 0.86, ch = H * 0.8, cols = Math.ceil(Math.sqrt(most * cw / ch)), gap = cw / cols, down = Math.min(gap, ch / Math.ceil(most / cols));
     PROJECTS.forEach((p, j) => {

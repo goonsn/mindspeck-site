@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mindspeck.com/sitemap.xml

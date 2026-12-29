@@ -4,27 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mindspeck, the second brain that builds itself</title>
-<meta name="description" content="Every chat message, note and file you have becomes one dot in a brain you can turn, open and search. Free for Windows, Mac and Android. Your notes stay on your computer.">
+<meta name="description" content="Search all your ChatGPT, Claude and Gemini chats, notes and files in one place. Free for Windows, Mac and Android. Everything stays on your computer.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://mindspeck.com/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Mindspeck">
 <meta property="og:url" content="https://mindspeck.com/">
 <meta property="og:title" content="Mindspeck, the second brain that builds itself">
 <meta property="og:description" content="Every chat message, note and file you have becomes one dot in a brain you can turn, open and search.">
 <meta property="og:image" content="https://mindspeck.com/assets/media/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A brain made of thousands of coloured dots next to the words: The second brain that builds itself">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/font/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/shapes/brain.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Mindspeck","url":"https://mindspeck.com/","image":"https://mindspeck.com/assets/media/share.jpg","description":"Search all your ChatGPT, Claude and Gemini chats, notes and files in one place. Everything stays on your computer.","applicationCategory":"ProductivityApplication","operatingSystem":"Windows 10, Windows 11, macOS, Android 8 or newer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to the page</a>
 <header class="top">
   <a class="brand" href="#start"><img src="assets/logo.svg" alt="" width="34" height="34"><span data-name>Mindspeck</span></a>
   <nav aria-label="Main">
-    <a class="wide" href="#app">The app</a>
+    <a class="mid" href="#app">The app</a>
     <a class="wide" href="#private">Privacy</a>
     <a class="wide" href="https://github.com/goonsn/mindspeck" data-link="source">Source</a>
     <a class="line" href="#download">Download</a>
@@ -33,7 +40,7 @@
 <nav class="rail" aria-label="Where you are"></nav>
 
 <canvas id="dots" tabindex="0" role="img" aria-label="A shape made of thousands of coloured dots. Drag it, or use the left and right arrow keys, to turn it."></canvas>
-<noscript><style>.stage .pin{--in:1}.projects,.try,.kinds,#kind-says,.stage[data-shape] .slot{display:none}.stage:first-of-type .slot{display:block;background:url(assets/media/still.jpg) center/contain no-repeat}.stage{height:auto!important}</style></noscript>
+<noscript><style>.stage .pin{--in:1}.projects,.try,.kinds,#kind-says,.stage[data-shape] .slot{display:none}.stage:first-of-type .slot{display:block}.still{opacity:1!important;animation:none!important}.find{display:none}.stage{height:auto!important}.stage:not(:first-of-type) .pin{position:static;height:auto;min-height:0;padding-top:48px}video{background:#000}</style></noscript>
 <div class="ring" hidden></div>
 <div class="entry" hidden aria-hidden="true"><header><i></i><b></b><small></small></header><p></p></div>
 
@@ -44,13 +51,11 @@
         <h1>The second brain that builds itself</h1>
         <p class="lead">Every chat message, note and file you have becomes one dot. <span data-name>Mindspeck</span> keeps them on your computer and arranges them into something you can turn, open and search.</p>
         <div class="get">
-          <a class="solid for-windows" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-Setup.exe" data-link="windows">Download for Windows</a>
-          <a class="line for-android" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck.apk" data-link="android">Download for Android</a>
-          <a class="line" href="#download" data-mac hidden>Download for Mac</a>
+          <a class="solid" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-Setup.exe" data-get>Download for Windows</a>
         </div>
-        <p class="small">Free. <span data-mac-soon>Mac version is coming.</span></p>
+        <p class="small get-says"><span data-get-size>Version 1.7.5, 139 MB.</span> <span data-get-says>Free. Also for <a href="#download">Mac and Android</a>.</span></p>
       </div>
-      <div class="slot"></div>
+      <div class="slot"><picture><source media="(max-width: 760px)" srcset="assets/media/still-small.webp"><img class="still" src="assets/media/still.webp" width="760" height="790" alt=""></picture></div>
     </div>
   </section>
 
@@ -59,11 +64,28 @@
       <div class="text">
         <h2>One dot, one entry</h2>
         <p>A question you asked an AI. The answer. A note, a file. Each project has its own colour.</p>
-        <p><span class="mouse">Point at</span><span class="finger">Tap</span> a dot to read it, or pick a project to see where it lives. The entries on this page are made up.</p>
+        <p><span class="mouse">Point at</span><span class="finger">Tap</span> a dot to read it<span class="pick">, or pick a project to see where it lives</span>. The entries on this page are made up.</p>
+        <form class="find" role="search">
+          <label for="word" class="unseen">Search the made-up entries</label>
+          <input id="word" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="Search 28,000 made-up dots">
+          <button type="button" data-next hidden>Next</button>
+          <p aria-live="polite">Try <button type="button" data-word="tomatoes">tomatoes</button>, <button type="button" data-word="flood">flood</button> or <button type="button" data-word="endgame">endgame</button></p>
+        </form>
         <div class="projects" role="group" aria-label="Light up a project"></div>
       </div>
       <div class="slot"></div>
     </div>
+  </section>
+
+  <section class="solid-part" id="app" data-label="The app">
+    <div class="head">
+      <h2>This is the app</h2>
+      <p>Filmed in the app itself, with made-up entries.</p>
+    </div>
+    <figure class="film big">
+      <div><video controls muted loop playsinline preload="none" width="1280" height="800" data-poster="ask" data-phone="ask-phone" aria-label="Someone types: show me everything about the novel. The dots of the novel light up. Then they ask for a table and the dots move into it"><source src="assets/media/ask.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+      <figcaption><h3>Ask, and the dots answer</h3><p>Say what you want to see and it lights up, or moves into a table. Plain requests like these work without any AI. With one connected you can ask real questions.</p></figcaption>
+    </figure>
   </section>
 
   <section class="stage flip" id="body" data-shape="skeleton" data-label="Body">
@@ -81,7 +103,7 @@
     <div class="pin">
       <div class="text">
         <h2>The heart keeps your pace</h2>
-        <p>It beats faster on days you wrote a lot, and a little slower on quiet ones. Try it.</p>
+        <p>It beats faster on days you wrote a lot, and a little slower on quiet ones. <span class="moving">Try it.</span><span class="resting">Move the line to see how fast it would beat.</span></p>
         <div class="try">
           <label for="day">Written today <output id="written" for="day">12 entries</output></label>
           <input id="day" type="range" min="0" max="60" value="12">
@@ -95,8 +117,8 @@
   <section class="stage flip" id="cells" data-shape="cell" data-label="Cells">
     <div class="pin">
       <div class="text">
-        <h2>Click an organ and go in</h2>
-        <p>You pass through the tissue and come out among its cells. Every speck in there still opens the note it stands for.</p>
+        <h2>Go inside an organ</h2>
+        <p>In the app you click one, pass through the tissue and come out among its cells. Every speck in there still opens the entry it stands for.</p>
       </div>
       <div class="slot"></div>
     </div>
@@ -140,47 +162,62 @@
     </div>
   </section>
 
-  <section class="solid-part" id="app" data-label="The app">
+  <section class="solid-part daily" id="daily" data-label="Every day">
+    <div class="head"><h2>Useful on a normal day</h2></div>
+    <figure class="film row">
+      <div><picture><source media="(max-width: 760px)" srcset="assets/media/search-phone.webp" width="824" height="680"><img src="assets/media/search.webp" width="756" height="400" loading="lazy" alt="Searching for quarry. A list shows a note and three messages that mention it, each with its date"></picture></div>
+      <figcaption><h3>Find it again</h3><p>Type a word and see the messages, files and note titles that have it, each with its date. Or light them all up in the brain.</p></figcaption>
+    </figure>
+    <figure class="film row">
+      <div><picture><source media="(max-width: 760px)" srcset="assets/media/next-phone.webp" width="824" height="1110"><img src="assets/media/next.webp" width="1072" height="770" loading="lazy" alt="What’s next. A list of pairs such as Spanish and The novel, and next to it the entries of both that share the same words"></picture></div>
+      <figcaption><h3>See what goes together</h3><p>What’s next finds subjects of yours that share the same words, and shows the entries that match. With Claude or Gemini connected it can say what the connection is, look the question up online and show its sources.</p></figcaption>
+    </figure>
+    <figure class="film row">
+      <div><picture><source media="(max-width: 760px)" srcset="assets/media/table-phone.webp" width="824" height="1110"><img src="assets/media/table.webp" width="1280" height="800" loading="lazy" alt="A table with projects down the side, months across the top and a small field of dots in every cell"></picture></div>
+      <figcaption><h3>Read it as a table</h3><p>Ask for projects by month and you get exactly that, still in dots.</p></figcaption>
+    </figure>
+    <dl>
+      <div><dt>Bring in what you have</dt><dd>Exports from ChatGPT, Claude and Gemini, chats from Claude Code and Codex, Obsidian vaults and any folder of notes.</dd></div>
+      <div><dt>Let an AI tidy up</dt><dd>It can file your chats into projects and write notes from them. The changes are listed, and you can take them back.</dd></div>
+      <div><dt>Share it with other assistants</dt><dd>If you allow it, the assistants you already use can look things up in your record.</dd></div>
+    </dl>
+  </section>
+
+  <section class="solid-part" id="more" data-label="And more">
     <div class="head">
-      <h2>This is the app</h2>
-      <p>Filmed in the app itself, with a made-up record of 5,367 entries.</p>
+      <h2>And a little further than needed</h2>
     </div>
     <figure class="film big">
-      <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/body.jpg" aria-label="The whole body comes apart into labelled organs and goes back together"><source src="assets/media/body.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+      <div><video controls muted loop playsinline preload="none" width="1280" height="800" data-poster="body" class="body" aria-label="The whole body comes apart into labelled organs and goes back together"><source src="assets/media/body.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
       <figcaption><h3>Take the body apart</h3><p>One key pulls every organ out and names it, with the number of entries it holds. The same key puts it back.</p></figcaption>
     </figure>
     <div class="films">
       <figure class="film">
-        <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/time.jpg" aria-label="The dots appear month by month, from the first entry to today"><source src="assets/media/time.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
-        <figcaption><h3>Move through time</h3><p>The time machine plays your record from the first entry to today. You can save it as a film.</p></figcaption>
+        <div><video controls muted loop playsinline preload="none" width="1280" height="800" data-poster="time" class="time" aria-label="The dots appear month by month, from the first entry to today"><source src="assets/media/time.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+        <figcaption><h3>Move through time</h3><p>The time machine plays your record from the first entry to today. You can save it as a video.</p></figcaption>
       </figure>
       <figure class="film">
-        <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/fly.jpg" aria-label="Flying between the dots, with notes opening next to them"><source src="assets/media/fly.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
-        <figcaption><h3>Fly inside</h3><p>Steer between your notes. The ones you pass open beside you.</p></figcaption>
+        <div><video controls muted loop playsinline preload="none" width="1280" height="800" data-poster="fly" class="fly" aria-label="Flying between the dots, with entries opening next to them"><source src="assets/media/fly.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+        <figcaption><h3>Fly inside</h3><p>Steer between your entries. The ones you pass open beside you.</p></figcaption>
       </figure>
       <figure class="film">
-        <div><video muted loop playsinline preload="none" width="1280" height="800" poster="assets/media/grab.jpg" aria-label="The skeleton's hand and foot are pulled up and swing back"><source src="assets/media/grab.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
+        <div><video controls muted loop playsinline preload="none" width="1280" height="800" data-poster="grab" class="grab" aria-label="The skeleton’s hand and foot are pulled up and swing back"><source src="assets/media/grab.mp4" type="video/mp4"></video><button type="button" hidden>Pause</button></div>
         <figcaption><h3>Shake a hand</h3><p>It has no use at all. It is just good to have.</p></figcaption>
-      </figure>
-      <figure class="film">
-        <div><img src="assets/media/table.jpg" width="1280" height="800" loading="lazy" alt="A table with projects down the side, months across the top and a small field of dots in every cell"></div>
-        <figcaption><h3>Read it as a table</h3><p>Ask for projects by month and you get exactly that, still in dots.</p></figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="solid-part daily" id="daily" data-label="Every day">
-    <div class="head"><h2>Useful on a normal day</h2></div>
-    <figure class="film big shot">
-      <div><img src="assets/media/search.jpg" width="1440" height="720" loading="lazy" alt="Searching for the flood. A list shows a note and the chat messages that mention it, each with its date"></div>
-    </figure>
-    <dl>
-      <div><dt>Search and ask</dt><dd>Type a few words to find them everywhere, or ask a question and see the answer light up.</dd></div>
-      <div><dt>Bring in what you have</dt><dd>Exports from Claude, ChatGPT and Gemini, chats from Claude Code and Codex, Obsidian vaults and any folder of notes.</dd></div>
-      <div><dt>Let an AI tidy up</dt><dd>It can file your chats into projects and write notes from them. Everything it does can be undone.</dd></div>
-      <div><dt>Share it with other assistants</dt><dd>If you allow it, the assistants you already use can look things up in your record.</dd></div>
-      <div><dt>Take it with you</dt><dd>The Android app holds the whole record. It syncs with your computer over your own Wi-Fi, without an account.</dd></div>
-    </dl>
+  <section class="solid-part" id="phone" data-label="Phone">
+    <div class="head">
+      <h2>The same record on your phone</h2>
+      <p>The Android app holds all of it, so it works on the train too. It syncs with your computer over your own Wi-Fi, without an account.</p>
+    </div>
+    <div class="phones" tabindex="0" role="group" aria-label="Four pictures of the Android app">
+      <figure><img src="assets/media/phone-brain.webp" width="640" height="1386" loading="lazy" alt="The brain on a phone, with names on its topics"><figcaption>Your brain</figcaption></figure>
+      <figure><img src="assets/media/phone-search.webp" width="640" height="1386" loading="lazy" alt="Searching for quarry on a phone"><figcaption>Search</figcaption></figure>
+      <figure><img src="assets/media/phone-ask.webp" width="640" height="1386" loading="lazy" alt="Asking for everything about the novel. Its dots are lit above the chat"><figcaption>Ask</figcaption></figure>
+      <figure><img src="assets/media/phone-next.webp" width="640" height="1386" loading="lazy" alt="What’s next on a phone, with four pairs of subjects"><figcaption>What’s next</figcaption></figure>
+    </div>
   </section>
 
   <section class="solid-part" id="private" data-label="Privacy">
@@ -194,14 +231,27 @@
       <tbody>
         <tr><th scope="row">Search, read, write, turn the brain</th><td>Nothing</td></tr>
         <tr><th scope="row">Use an AI company’s model</th><td>What you ask and the text it needs for that, to that company</td></tr>
+        <tr><th scope="row">Have a connection explained in What’s next</th><td>Parts of up to 72 entries about the two subjects, to the AI you use</td></tr>
+        <tr><th scope="row">Look something up online in What’s next</th><td>The question and the names of the two subjects go to your AI, which searches the web</td></tr>
         <tr><th scope="row">Ask a model on your own computer</th><td>Nothing</td></tr>
-        <tr><th scope="row">Let other assistants read</th><td>What they ask for. This is off until you switch it on</td></tr>
-        <tr><th scope="row">Mark an entry as private</th><td>It is never given to an assistant</td></tr>
-        <tr><th scope="row">Sync with your phone</th><td>Nothing goes online. The two talk over your own Wi-Fi</td></tr>
+        <tr><th scope="row">Connect another assistant</th><td>What it asks for. Searching and reading are off until you switch them on. A change it makes can still show it the text it touches</td></tr>
+        <tr><th scope="row">Mark an entry as private</th><td>Its text is not given to assistants. The title of its chat and notes about it can still show some of its words</td></tr>
+        <tr><th scope="row">Sync with your phone</th><td>Nothing goes online. The two talk over your own Wi-Fi, encrypted</td></tr>
         <tr><th scope="row">Leave the app open</th><td>Now and then it asks GitHub if there is a new version</td></tr>
       </tbody>
     </table>
     <p class="after">You don’t have to take our word for it. <a href="https://github.com/goonsn/mindspeck" data-link="source">The source is on GitHub</a>, and there is a short <a href="privacy.html">privacy page</a>.</p>
+  </section>
+
+  <section class="solid-part" id="questions" data-label="Questions">
+    <div class="head"><h2>Questions</h2></div>
+    <details><summary>Do I need an AI for it?</summary><p>No. Search, the shapes, the table and writing notes work without one, and the chat understands plain requests such as “Show me everything about the novel”. An AI adds real answers, notes written from your chats and connections explained in words.</p></details>
+    <details><summary>Which AI can I use?</summary><p>Claude or Gemini with your own plan or account, or a model that runs on your own computer through Ollama. The app shows how to connect each one. The phone uses the AI of your computer.</p></details>
+    <details><summary>How do my old chats get in?</summary><p>ChatGPT, Claude and Gemini each let you download your chats as a file. The app shows where, step by step, and you add that file. Chats from Claude Code and Codex come straight from your computer, and so does a folder of notes.</p></details>
+    <details><summary>Can I get everything out again?</summary><p>Yes. “Save all your notes” puts every entry, note and folder into one file, the private ones too, with a password if you like. It opens in Mindspeck on another computer or phone. There is no export to plain text files yet.</p></details>
+    <details><summary>Why does Windows warn me?</summary><p>Because the setup isn’t signed yet, and Windows warns about every program it doesn’t know. Choose “More info”, then “Run anyway”. If you would like to look first, the <a href="https://github.com/goonsn/mindspeck" data-link="source">source is on GitHub</a>.</p></details>
+    <details><summary>Is there an iPhone app?</summary><p>No. Mindspeck runs on Windows, Mac and Android.</p></details>
+    <details><summary>What does it cost?</summary><p>Nothing, and there is no account to make. If you connect Claude or Gemini, their own plans and limits apply.</p></details>
   </section>
 
   <section class="stage last" id="download" data-shape="logo" data-label="Download">
@@ -209,24 +259,26 @@
       <div class="slot"></div>
       <div class="text">
         <h2>Start with one dot</h2>
+        <p class="only-ios">There is no iPhone app. Open <b>mindspeck.com</b> on your computer, or on an Android phone.</p>
+        <p class="only-linux">There is no ready-made Linux version. The <a href="https://github.com/goonsn/mindspeck" data-link="source">source is on GitHub</a>, but nobody has tried it on Linux yet.</p>
         <div class="doors">
-          <div>
-            <a class="solid for-windows" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-Setup.exe" data-link="windows">Download for Windows</a>
+          <div data-for="windows">
+            <a class="line" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-Setup.exe" data-link="windows">Download for Windows</a>
+            <p>Windows 10 or 11, <span data-size="windows">139 MB</span></p>
             <p>The setup isn’t signed yet, so Windows may show a blue warning. Choose “More info”, then “Run anyway”.</p>
           </div>
-          <div>
-            <a class="line for-android" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck.apk" data-link="android">Download for Android</a>
+          <div data-for="mac">
+            <a class="line" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-mac-arm64.dmg" data-link="mac">Download for Mac</a>
+            <p>Apple chip (M1 and newer), <span data-size="mac">145 MB</span>. <a href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-mac-x64.dmg" data-link="macIntel">Get the Intel one</a> for older Macs, <span data-size="macIntel">152 MB</span></p>
+            <p>The first time, macOS blocks it. Go to System Settings, Privacy &amp; Security, and press Open Anyway.</p>
+          </div>
+          <div data-for="android">
+            <a class="line" href="https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck.apk" data-link="android">Download for Android</a>
+            <p>Android 8 or newer, <span data-size="android">28 MB</span></p>
             <p>Android asks if your browser may install apps. Allow it, then open the file.</p>
           </div>
-          <div data-mac-soon>
-            <span class="soon">Mac version is coming</span>
-            <p>It is being prepared now.</p>
-          </div>
-          <div data-mac hidden>
-            <a class="line" href="#download" data-link="mac">Download for Mac</a>
-            <p>For Macs with an Apple chip (M1 and newer). <a href="#download" data-link="macIntel">Get the Intel one</a> for older Macs. The first time, macOS blocks it: go to System Settings, Privacy &amp; Security, and press Open Anyway.</p>
-          </div>
         </div>
+        <p class="small">This is version <span data-version>1.7.5</span>. <a href="new.html">See what is new</a>. Later ones are found by the app itself.</p>
       </div>
     </div>
   </section>
@@ -234,7 +286,7 @@
 
 <footer>
   <p><b data-name>Mindspeck</b> is free, and its <a href="https://github.com/goonsn/mindspeck" data-link="source">source is on GitHub</a>.</p>
-  <p><a href="privacy.html">Privacy</a></p>
+  <p class="links"><a href="new.html">What is new</a> <a href="privacy.html">Privacy</a> <a href="https://github.com/goonsn/mindspeck/issues">Report a problem</a></p>
   <p>The brain, the skeleton and the heart are made from <a href="https://lifesciencedb.jp/bp3d/">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>. They were turned into dots.</p>
 </footer>
 <script src="js/config.js"></script>
