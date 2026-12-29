@@ -83,19 +83,98 @@
     return { block, half: [wide, 1], flat: true, jitter: 0, size: Math.min(gap, down) * 0.6, labels };
   }
 
-  function planets(wide) {
-    const block = new Block(null, 2), rnd = random(8), labels = [], long = Math.min(1.9, Math.max(1.05, wide * 0.95));
+  // The planets of the app: the same grounds, made by the same sums from the same numbers.
+  const TAU = Math.PI * 2, noise = (() => {
+    const r = random(11), p = Uint8Array.from({ length: 256 }, (_, i) => i); for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+    const P = Uint8Array.from({ length: 512 }, (_, i) => p[i & 255]), fade = (t) => t * t * t * (t * (t * 6 - 15) + 10), mix = (a, b, t) => a + (b - a) * t;
+    const grad = (h, x, y, z) => { const u = (h & 15) < 8 ? x : y, v = (h & 15) < 4 ? y : (h & 15) === 12 || (h & 15) === 14 ? x : z; return (h & 1 ? -u : u) + (h & 2 ? -v : v); };
+    return (x, y, z) => {
+      const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); x -= X; y -= Y; z -= Z; const u = fade(x), v = fade(y), w = fade(z), A = P[X & 255] + (Y & 255), B = P[(X + 1) & 255] + (Y & 255);
+      const a = P[A & 511] + (Z & 255), b = P[(A + 1) & 511] + (Z & 255), c = P[B & 511] + (Z & 255), d = P[(B + 1) & 511] + (Z & 255), row = (k, z) => mix(mix(grad(P[(a + k) & 511], x, y, z), grad(P[(c + k) & 511], x - 1, y, z), u), mix(grad(P[(b + k) & 511], x, y - 1, z), grad(P[(d + k) & 511], x - 1, y - 1, z), u), v);
+      return mix(row(0, z), row(1, z - 1), w);
+    };
+  })();
+  // How thick the specks lie at each spot, how many of them are pale, and how high the ground is.
+  function ground(look, rnd) {
+    const o = [rnd() * 50, rnd() * 50, rnd() * 50], n = (p, k, d = 0) => noise(p[0] * k + o[0] + d, p[1] * k + o[1], p[2] * k + o[2] - d);
+    const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, rough = (p, k) => n(p, k) + 0.5 * n(p, k * 2.1, 9) + 0.25 * n(p, k * 4.3, 21);
+    const some = (count, lo, hi) => Array.from({ length: count }, () => { const y = 1.7 * rnd() - 0.85, q = Math.sqrt(1 - y * y), a = rnd() * TAU; return { c: [q * Math.cos(a), y, q * Math.sin(a)], r: lo + (hi - lo) * rnd() ** 2.2 }; });
+    const away = (p, c) => Math.acos(Math.max(-1, Math.min(1, p[0] * c[0] + p[1] * c[1] + p[2] * c[2])));
+    // Bands blown about by the wind, with a storm. The first of them also wears a ring.
+    if (look < 2) {
+      const bands = look ? 13 : 9, storm = [0.62, -0.32, 0.72], many = Array.from({ length: 3 }, () => rnd() * TAU);
+      return (p) => {
+        const s = away([p[0], p[1] * 1.7 + 0.22, p[2]], storm), spin = Math.exp(-((s / 0.3) ** 2)), y = p[1] + 0.05 * rough([p[0], p[1] * 3, p[2]], 2.2) + 0.09 * spin * Math.sin(s * 30);
+        const w = 0.5 + 0.3 * Math.sin(y * bands + many[0]) + 0.2 * Math.sin(y * bands * 2.3 + many[1]) + 0.1 * Math.sin(y * bands * 5.1 + many[2]), eye = look ? step(0.2, 0.1, s) : 0;
+        return { thick: 0.1 + 0.85 * step(0.25, 0.8, w) * (1 - eye), pale: 0.7 * eye + 0.16 * step(0.9, 1.05, w), up: 0 };
+      };
+    }
+    // Craters: a dark floor, a bright rim, and rays from the youngest.
+    if (look === 2) {
+      const pits = some(46, 0.05, 0.36);
+      return (p) => {
+        let floor = 0, rim = 0, ray = 0;
+        for (const [i, q] of pits.entries()) { const d = away(p, q.c) / (q.r * (1 + 0.12 * n(p, 6, i))); if (d < 1) { floor = Math.max(floor, step(1, 0.78, d)); rim *= step(0.6, 1, d); } rim = Math.max(rim, Math.exp(-(((d - 1.02) / 0.1) ** 2))); if (i < 3 && d > 1 && d < 3.4) ray = Math.max(ray, (1 - (d - 1) / 2.4) * step(0.25, 0.6, n(p, 9, i))); }
+        return { thick: Math.max(0.12, 0.42 + 0.35 * rough(p, 2.4)) * (1 - 0.8 * floor) + 0.55 * rim, pale: 0.28 * rim + 0.2 * ray, up: 0.018 * rim - 0.02 * floor };
+      };
+    }
+    // Land and sea, with ice at both ends.
+    if (look === 3) return (p) => {
+      const h = rough(p, 1.7) + 0.08, land = step(0.02, 0.07, h), shore = Math.exp(-(((h - 0.045) / 0.028) ** 2)), ice = step(0.8, 0.88, Math.abs(p[1]) + 0.12 * n(p, 5));
+      return { thick: (0.08 + land * (0.5 + 0.5 * step(0.1, 0.5, h)) + 0.35 * shore) * (1 - ice), pale: 0.85 * ice + 0.05 * shore, up: 0.02 * land * Math.max(0, h) };
+    };
+    // A cracked crust that glows along the breaks.
+    if (look === 4) return (p) => {
+      const q = [p[0] + 0.12 * n(p, 4, 3), p[1] + 0.12 * n(p, 4, 7), p[2] + 0.12 * n(p, 4, 13)], a = Math.abs(n(q, 2.3)), e = Math.abs(n(q, 4.6, 31)), crack = Math.max(Math.exp(-((a / 0.035) ** 2)), 0.65 * Math.exp(-((e / 0.045) ** 2)));
+      return { thick: 0.2 + 0.18 * rough(p, 5) + 0.75 * crack, pale: 0.3 * crack ** 3, up: -0.012 * crack };
+    };
+    // Marble: long folds that swirl into one another.
+    if (look === 5) return (p) => {
+      const a = 1.5 * n(p, 1.5, 4), e = 1.5 * n(p, 1.5, 17), w = Math.sin(9 * (n([p[0] + a, p[1] + e, p[2] - a], 1.1) + 0.35 * p[1])) * 0.5 + 0.5;
+      return { thick: 0.06 + 0.9 * w ** 1.8, pale: 0.2 * step(0.93, 1, w), up: 0 };
+    };
+    // Spots of every size.
+    if (look === 6) {
+      const dots = some(70, 0.06, 0.24);
+      return (p) => { let k = 0, ring = 0; for (const q of dots) { const d = away(p, q.c) / (q.r * (1 + 0.3 * n(p, 5))); k = Math.max(k, step(1, 0.82, d)); ring = Math.max(ring, Math.exp(-(((d - 0.45) / 0.12) ** 2))); } return { thick: 0.13 + 0.85 * k * (1 - 0.65 * ring), pale: 0.05 * k, up: 0.01 * k }; };
+    }
+    // Streaks of cloud over a deep sea.
+    return (p) => {
+      const t = p[1] * 2.6, x = p[0] * Math.cos(t) - p[2] * Math.sin(t), z = p[0] * Math.sin(t) + p[2] * Math.cos(t), cloud = step(0.12, 0.42, rough([x * 0.8, p[1] * 2.6, z * 0.8], 2.1)), h = step(0.05, 0.2, rough(p, 2.6));
+      return { thick: (0.3 + 0.42 * h) * (1 - 0.8 * cloud), pale: 0.62 * cloud, up: 0.012 * cloud };
+    };
+  }
+
+  // Where the app puts these ten projects, in a wide room and in a tall one: across, up, towards you, how big, and which ground.
+  const SKY = [
+    [[0.417, -0.019, -0.376, 0.2, 3], [-0.55, 0.001, -0.307, 0.191, 0], [-0.614, 0.004, 0.665, 0.184, 1], [0.058, 0.005, 0.707, 0.184, 2], [-0.114, -0.019, -0.774, 0.177, 4], [0.565, -0.019, 0.645, 0.163, 5], [0.972, 0.017, 0.082, 0.144, 7], [-1.048, -0.017, -0.07, 0.143, 6], [0.855, 0.018, -0.862, 0.118, 3], [0, 0, 0, 0.1]],
+    [[-0.213, 0.003, 0.043, 0.098, 3], [0.205, -0.009, 0.123, 0.093, 0], [-0.04, -0.001, 0.393, 0.09, 1], [0.027, -0.001, -0.307, 0.09, 2], [-0.241, -0.006, -0.347, 0.086, 4], [0.323, 0.007, -0.199, 0.079, 5], [-0.444, 0.003, 0.07, 0.07, 7], [-0.27, -0.005, 0.389, 0.07, 6], [0.442, -0.008, 0.221, 0.058, 3], [0, 0, 0, 0.049]].map(([x, y, z, r, k]) => [x * 1.9, y * 1.9, z * 1.9, r * 1.9, k]),
+  ];
+  function planets(wide, px) {
+    const tall = wide < 1.2, sky = SKY[tall ? 1 : 0], block = new Block(null, 2), rnd = random(8), labels = [], fine = [], unit = 2, grounds = [];
+    const dir = () => { const y = 1 - 2 * rnd(), q = Math.sqrt(1 - y * y), a = rnd() * TAU; return [q * Math.cos(a), y, q * Math.sin(a)]; }, all = sky.reduce((s, [, , , r]) => s + r * r, 0), room = Math.round(Math.min(110000, Math.max(60000, px[0] * px[1] * 0.16)));
     PROJECTS.forEach((p, j) => {
-      const sun = j === 9, r = sun ? 0.13 : 0.056 * Math.cbrt(p.many / 60), a = j * 2.39996 + 0.4, d = sun ? 0 : 0.42 + 0.58 * Math.sqrt((j + 0.6) / 9), c = [Math.cos(a) * d * long, sun ? 0 : 0.1 * Math.sin(a * 3), Math.sin(a) * d * long], spots = [], ring = j === 1 ? 0.36 : 0;
-      const tilt = 0.5 + j, st = Math.sin(0.35), ct = Math.cos(0.35);
-      for (let i = 0; i < p.many; i++) {
-        if (part(i * 0.7549) < ring) { const q = rnd() * 6.283, R = r * (1.55 + 0.75 * Math.sqrt(rnd())); if (Math.abs(R / r - 1.95) < 0.05) { i--; continue; } const x = Math.cos(q) * R, z = Math.sin(q) * R; spots.push([c[0] + x * ct, c[1] + x * st, c[2] + z, 0.72]); continue; }
-        const y = 1 - 2 * (i + 0.5) / p.many, s = Math.sqrt(1 - y * y), q = i * 2.399963, n = [Math.cos(q) * s, y, Math.sin(q) * s], loose = sun ? 1 + 0.75 * rnd() ** 5 : 1;
-        const belt = 0.62 + 0.38 * Math.sin(y * (7 + j * 1.7) + 0.9 * Math.sin(n[0] * 3 + tilt) + 0.6 * Math.sin(n[2] * 4 + j)); spots.push([c[0] + n[0] * r * loose, c[1] + n[1] * r * loose, c[2] + n[2] * r * loose, sun ? 1 : belt, ...n]);
+      const [x, y, z, r, look] = sky[j], put = (q, l) => [x + q[0] * l, y + q[1] * l, z + q[2] * l], spots = [], more = Math.round(room * r * r / all); labels.push({ at: [x, y, z], drop: r * 1.14, text: p.name });
+      if (j === 9) {
+        // A pale sun, with its light thinning out around it.
+        const speck = (i) => { const far = i % 11 < 4; return [...put(dir(), r * (far ? 1 + 0.75 * rnd() ** 3.2 : 1)), far ? 0.42 : 0.8, 0, 0, 0, 1]; };
+        for (let i = 0; i < p.many; i++) spots.push(speck(i)); for (let i = 0; i < more * 1.4; i++) fine.push([j, speck(i)]); return settle(block, j, spots);
       }
-      settle(block, j, spots); labels.push({ at: [c[0], c[1], c[2]], drop: r * 1.18, text: p.name });
+      const at = grounds[look] ??= ground(look, random(40 + look)), turn = rnd() * TAU, ct = Math.cos(turn), st = Math.sin(turn), lean = (rnd() - 0.5) * 0.9, roll = (rnd() - 0.5) * 0.5, cl = Math.cos(lean), sl = Math.sin(lean), cr = Math.cos(roll), sr = Math.sin(roll);
+      const tip = ([a, b, c]) => { const e = a * cl - b * sl, f = a * sl + b * cl; return [e, f * cr - c * sr, f * sr + c * cr]; };
+      const skin = () => { for (;;) { const q = dir(), s = at(q), t = rnd(); if (t >= s.pale + s.thick) continue; const n = tip([q[0] * ct - q[2] * st, q[1], q[0] * st + q[2] * ct]); return [...put(n, r * (1 + s.up)), 0.62 + 0.38 * rnd(), ...n, t < s.pale ? 1 : 0]; } };
+      const ring = () => { for (;;) { const a = rnd() * TAU, q = 1.38 + 0.78 * rnd(); if ((q > 1.74 && q < 1.82) || rnd() > 0.45 + 0.55 * Math.sin(q * 46) ** 2) continue; return [...put(tip([q * Math.cos(a), 0.012 * (rnd() - 0.5), q * Math.sin(a)]), r), 0.35 + 0.3 * rnd(), 0, 0, 0, rnd() < 0.12 ? 1 : 0]; } };
+      for (let i = 0; i < p.many; i++) spots.push(look === 0 && i % 10 < 4 ? ring() : skin()); settle(block, j, spots);
+      for (let i = 0; i < more; i++) fine.push([j, skin()]); if (look === 0) for (let i = 0; i < more * 0.7; i++) fine.push([j, ring()]);
+      for (let i = 0; i < more * 0.05; i++) fine.push([j, [...put(dir(), r * (1.01 + 0.14 * rnd() ** 2)), 0.3, 0, 0, 0, 0]]);
+      // The way it goes round the sun.
+      const R = Math.hypot(x, z); for (let i = 0, k = Math.round(R * TAU * (tall ? 110 : 190)); i < k; i++) { const a = (i / k) * TAU; fine.push([j, [R * Math.cos(a), 0, R * Math.sin(a), 0.2, 0, 0, 0, 1]]); }
     });
-    return { block, half: [long * 1.1, (wide < 1.2 ? 1.12 : 0.6) * long], gap: 0.016, jitter: 0.6, labels, spin: 0.1, pitch: wide < 1.2 ? 1.05 : 0.42 };
+    // Mixed, so that a weaker computer can leave out the last part of all of them alike.
+    for (let i = fine.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [fine[i], fine[k]] = [fine[k], fine[i]]; }
+    const rows = [...sky.map(([x, y, z, r], j) => [j, [x, y, z, 0, 0, 0, 0, r * (j === 9 ? 0.9 : 0.955)]]), ...fine], data = new ArrayBuffer(rows.length * 16), s = new Int16Array(data), b = new Int8Array(data), u = new Uint8Array(data);
+    rows.forEach(([j, [x, y, z, l, nx, ny, nz, mark]], i) => { s.set([x / unit * PLACE, y / unit * PLACE, z / unit * PLACE, mark * 8000], i * 8); b.set([nx * 127, ny * 127, nz * 127, l * 127], i * 16 + 8); u.set([j, rnd() * 256, rnd() * 240, rnd() * 256], i * 16 + 12); });
+    return { block, fine: { data, n: rows.length, bodies: 10, size: tall ? 0.0023 : 0.0029 }, half: tall ? [1.0, 0.98] : [1.25, 0.83], gap: 0.009, jitter: 0.6, labels, spin: 0.06, yaw: -0.12, pitch: tall ? 1 : 0.68, ball: true, pale: true, gain: 1.05 };
   }
 
   const LIMBS = [[0.47, 1.09, 0.12], [-0.4, 1.08, 0.03], [0.08, 0.84, -0.63], [-0.03, 0.68, 0.71], [-0.62, 0.4, -0.46], [0.68, 0.36, -0.32], [-0.64, 0.32, 0.32], [0, 0.32, -0.01], [0.56, 0.25, 0.39]];
@@ -127,7 +206,7 @@
   if (!self.document) {
     onmessage = async ({ data: { id, name, args, start } }) => {
       if (start) return learn(new Block(start));
-      const f = await make[name](...args), { buffer, unit } = f.block; postMessage({ id, f: { ...f, block: null }, buffer, unit }, [buffer]);
+      const f = await make[name](...args), { buffer, unit } = f.block; postMessage({ id, f: { ...f, block: null }, buffer, unit }, f.fine ? [buffer, f.fine.data] : [buffer]);
     };
     return;
   }
@@ -143,5 +222,5 @@
   }
   const build = (name, ...args) => new Promise((done) => { const w = help(); if (!w) return done(make[name](...args)); waiting.set(++turn, { done, name, args }); w.postMessage({ id: turn, name, args }); });
 
-  window.Shapes = { N, STEP, PROJECTS, file, learn, loose, build, random };
+  window.Shapes = { N, STEP, PROJECTS, Block, file, learn, loose, build, random };
 })();

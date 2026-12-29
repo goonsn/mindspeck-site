@@ -5,7 +5,7 @@
   precision highp float;
   attribute vec3 aPos, bPos, aFace, bFace; attribute float aMark, bMark, aLight, bLight; attribute vec4 own;
   uniform mat3 uRa, uRb; uniform vec3 uOffA, uOffB; uniform float uUnitA, uUnitB, uSizeA, uSizeB, uJitA, uJitB, uWhiteA, uWhiteB, uGainA, uGainB, uFlatA, uFlatB, uWoodA, uWoodB;
-  uniform float uT, uTime, uAspect, uPx, uPass, uFade, uHot, uHotK, uStir; uniform vec3 uCa[10], uCb[10];
+  uniform float uPaleA, uPaleB, uBallA, uBallB, uDisc; uniform float uT, uTime, uAspect, uPx, uPass, uFade, uHot, uHotK, uStir; uniform vec3 uCa[10], uCb[10];
   uniform vec2 uEye, uHeart; uniform float uPupil; uniform vec3 uThump; uniform mat3 uGaze;
   varying vec3 vCol; varying float vPx;
   const vec3 LIGHT = vec3(-.42, .62, .66);
@@ -28,6 +28,8 @@
     return p;
   }
   vec3 gaze(vec3 p) { vec3 c = vec3(.00224, 0., .62525); return c + uGaze * (iris(p) - c); }
+  // A planet is brightest where the sun falls, and its far side can not be seen.
+  float ball(vec3 n) { return smoothstep(.02, .3, n.z) * (.72 + .68 * pow(max(dot(n, vec3(-.62, .62, .48)), 0.), 1.2) + .34 * pow(1. - clamp(n.z, 0., 1.), 3.)); }
   void main() {
     vec3 a = aPos * uUnitA, b = bPos * uUnitB, na = aFace, nb = bFace; float glow = 0., g;
     if (uHeart.x > .5) { a = pump(a, g); glow += g * (1. - uT); } if (uHeart.y > .5) { b = pump(b, g); glow += g * uT; }
@@ -50,26 +52,39 @@
     gl_Position = vec4((v.x + off.x * w) / uAspect, v.y + off.y * w, clamp(-v.z * .3, -.98, .98) * w, w);
     vec3 fa = normalize(uRa * na + vec3(0., 0., 1e-4)), fb = normalize(uRb * nb + vec3(0., 0., 1e-4)); float ha = step(.1, dot(na, na)), hb = step(.1, dot(nb, nb));
     float lita = mix(1., (.62 + .5 * max(dot(fa, LIGHT), 0.) + .22 * pow(max(1. - abs(fa.z), 0.), 2.5)) * mix(.1, 1., smoothstep(-.3, .12, fa.z)), ha), litb = mix(1., (.62 + .5 * max(dot(fb, LIGHT), 0.) + .22 * pow(max(1. - abs(fb.z), 0.), 2.5)) * mix(.1, 1., smoothstep(-.3, .12, fb.z)), hb);
+    lita = mix(lita, ball(fa), uBallA * ha); litb = mix(litb, ball(fb), uBallB * hb);
     float lit = mix(aLight * lita * uGainA, bLight * litb * uGainB, e); lit = max(lit, way * .42) * mix(1., clamp(1.05 + v.z * .28, .5, 1.25), mix(1. - uFlatA, 1. - uFlatB, e));
     // Ten is added to the project of a dot that was searched for.
     float mine = mod(own.x + .5, 10.) - .5; int p = int(mine + .5); vec3 c1 = vec3(1.), c2 = vec3(1.); for (int i = 0; i < 10; i++) if (i == p) { c1 = uCa[i]; c2 = uCb[i]; }
     float tide = .5 + .5 * sin(uTime * .21 + v.x * 1.7 + v.y * 1.2 + mine * .8);
     vec3 col = mix(c1, c2, tide); float some = step(247., own.z) * step(uPass, .5); col = mix(col, vec3(.86, .95, 1.), some * .55);
     // Wood and ground have no project.
-    float wood = mix(aMark * uWoodA, bMark * uWoodB, e); col = mix(col, vec3(.58, .62, .66), wood * .8);
+    float wood = mix(aMark * uWoodA, bMark * uWoodB, e); col = mix(col, vec3(.58, .62, .66), wood * .8); float pale = mix(aMark * uPaleA, bMark * uPaleB, e); col = mix(col, vec3(.86, .93, 1.), pale * .92);
     float sat = uPass > .5 ? .55 : 1.2; float hot = uHot < -.5 ? 1. : ((uHot > 9.5 ? own.x > 9.5 : abs(mine - uHot) < .5) ? 1.45 : .13); lit *= mix(1., hot, uHotK);
     col = col * lit * sat * 1.18 + glow * .16 * lit * vec3(.7, .9, 1.); float white = mix(uWhiteA, uWhiteB, e); col = mix(col, vec3(1.), white);
     vCol = col * uFade;
     float size = mix(uSizeA, uSizeB, e) * mix(uPass > .5 ? .62 : 1., 1., white) * (1. + some * .22 * (1. - white)); vPx = max(1.25, size * uPx / w); gl_PointSize = vPx + 1.;
+    if (uBallA > .5 && lit < .012 && e < .001) gl_Position = vec4(2., 2., 2., 1.);
+    // The body of a planet: black, and it hides what is behind it.
+    if (uDisc > 0.) { vPx = aMark * uDisc * uPx / w; gl_PointSize = vPx + 1.; vCol = vec3(0.); }
   }`;
   const FRAG = `
-  precision mediump float; varying vec3 vCol; varying float vPx;
-  void main() { float d = length(gl_PointCoord - .5) * (vPx + 1.), a = clamp(vPx * .5 + .5 - d, 0., 1.); if (a < .08) discard; gl_FragColor = vec4(vCol * a, a); }`;
+  precision mediump float; varying vec3 vCol; varying float vPx; uniform float uVeil;
+  void main() { float d = length(gl_PointCoord - .5) * (vPx + 1.), a = clamp(vPx * .5 + .5 - d, 0., 1.); if (a < .08) discard; gl_FragColor = vec4(vCol * a, a) * uVeil; }`;
 
   const turnY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; }, turnX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, s, 0, -s, c]; };
   // Column by column, as WebGL wants it.
   const times = (a, b) => { const o = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o.push(a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]); return o; };
   const apply = (m, x, y, z) => [m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z];
+
+  // The heartbeat of the shader once more, for a heart that is left in the middle of a beat.
+  const ramp = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, hump = (x, a, b, c, d) => ramp(a, b, x) * (1 - ramp(c, d, x));
+  function pump(l, thump, secs) {
+    const A = [0.6, -0.698, 0.39], m = [l[0] + 0.18, l[1] + 0.18, l[2] - 0.05], x = thump / Math.min(1, secs / 0.95), s = m[0] * A[0] + m[1] * A[1] + m[2] * A[2], sn = Math.max(0, Math.min(1, s)), low = ramp(-0.08, 0.2, s), up = ramp(0.2, 0.5, l[1]) * (1 - low), mid = (1 - low) * (1 - up);
+    const k = hump(x - 0.045 * (1 - sn), 0.15, 0.34, 0.4, 0.6), full = hump(x, 0.02, 0.13, 0.15, 0.26) + 0.75 * hump(x, 0.55, 0.68, 0.7, 0.94), a = hump(x, 0, 0.1, 0.12, 0.26), r = m.map((v, i) => v - A[i] * s), by = -0.2 * k * sn * low, c = Math.cos(by), n = Math.sin(by), cr = [A[1] * r[2] - A[2] * r[1], A[2] * r[0] - A[0] * r[2], A[0] * r[1] - A[1] * r[0]];
+    const g = 1 + (0.05 * full - 0.11 * k) * low, q = (0.065 * k - 0.02 * full) * (s > 0 ? 1 - sn : 1 - ramp(0, 0.95, -s)), h = (0.05 * full - 0.09 * a) * mid, j = 0.05 * up * hump(x - 0.08 * l[1], 0.2, 0.32, 0.36, 0.6), M = [-0.3, -0.05, -0.15];
+    return l.map((v, i) => v + (r[i] * c + cr[i] * n) * g - r[i] + A[i] * q + (v - M[i]) * h + (i === 1 ? 0 : v) * j);
+  }
 
   class Dots {
     constructor(canvas) {
@@ -90,25 +105,72 @@
     }
     /** `lit` says for every dot if it was searched for. */
     find(lit) { const gl = this.gl, b = this.mine; for (let i = 0; i < N; i++) b[i * 4] = b[i * 4] % 10 + (lit[i] ? 10 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, this.ownBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b); }
-    load(shape) { const gl = this.gl; shape.buffer ??= gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffer); gl.bufferData(gl.ARRAY_BUFFER, shape.block.buffer, gl.STATIC_DRAW); this.bound = []; return shape; }
-    free(shape) { if (shape?.buffer) this.gl.deleteBuffer(shape.buffer); }
+    load(shape) { const gl = this.gl; shape.buffer ??= gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffer); gl.bufferData(gl.ARRAY_BUFFER, shape.block.buffer, gl.STATIC_DRAW); this.bound = []; if (shape.fine) { const f = shape.fine; f.block = shape.block; f.buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, f.buffer); gl.bufferData(gl.ARRAY_BUFFER, f.data, gl.STATIC_DRAW); f.data = null; } return shape; }
+    free(shape) { if (shape?.buffer) this.gl.deleteBuffer(shape.buffer); if (shape?.fine) this.gl.deleteBuffer(shape.fine.buffer); }
     bind(shape, side) {
       if (this.bound[side] === shape) return; this.bound[side] = shape; const gl = this.gl, at = 1 + side * 4; gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffer);
       gl.vertexAttribPointer(at, 3, gl.SHORT, false, STEP, 0); gl.vertexAttribPointer(at + 1, 1, gl.SHORT, false, STEP, 6); gl.vertexAttribPointer(at + 2, 3, gl.BYTE, true, STEP, 8); gl.vertexAttribPointer(at + 3, 1, gl.BYTE, true, STEP, 11);
     }
     size(w, h, ratio) { const W = Math.round(w * ratio), H = Math.round(h * ratio); this.w = w; this.h = h; this.ratio = ratio; if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; this.gl.viewport(0, 0, W, H); } }
-    /** `a` and `b`: { shape, m (turn and size), off, scale }. `t` runs from 0 to 1. */
-    draw(a, b, t, o) {
+    sides(a, b) {
       const gl = this.gl, u = this.u; this.bind(a.shape, 0); this.bind(b.shape, 1);
       [["A", "uRa", a, "x"], ["B", "uRb", b, "y"]].forEach(([k, m, s]) => {
         const f = s.shape; gl.uniformMatrix3fv(u[m], false, s.m); gl.uniform3f(u["uOff" + k], s.off[0], s.off[1], 0); gl.uniform1f(u["uUnit" + k], f.block.unit / 16000);
-        const gap = (f.size ?? f.gap) * s.scale; gl.uniform1f(u["uSize" + k], f.size ? gap : Math.max(0.0032, Math.min(0.0078, gap * 0.4))); gl.uniform1f(u["uJit" + k], (f.gap ?? 0) * f.jitter * 0.62); gl.uniform1f(u["uWhite" + k], f.white ?? 0); gl.uniform1f(u["uGain" + k], f.gain ?? 1); gl.uniform1f(u["uFlat" + k], f.flat ? 1 : 0); gl.uniform1f(u["uWood" + k], f.wood ? 1 / 8000 : 0);
+        const gap = (f.size ?? f.gap) * s.scale; gl.uniform1f(u["uSize" + k], f.size ? gap : Math.max(0.0032, Math.min(0.0078, gap * 0.4))); gl.uniform1f(u["uJit" + k], (f.gap ?? 0) * f.jitter * 0.62); gl.uniform1f(u["uWhite" + k], f.white ?? 0); gl.uniform1f(u["uGain" + k], f.gain ?? 1); gl.uniform1f(u["uFlat" + k], f.flat ? 1 : 0); gl.uniform1f(u["uWood" + k], f.wood ? 1 / 8000 : 0); gl.uniform1f(u["uPale" + k], f.pale ? 1 / 8000 : 0); gl.uniform1f(u["uBall" + k], f.ball ? 1 : 0);
       });
+    }
+    /** `a` and `b`: { shape, m (turn and size), off, scale }. `t` runs from 0 to 1. */
+    draw(a, b, t, o) {
+      const gl = this.gl, u = this.u; this.sides(a, b);
       gl.uniform2f(u.uEye, a.shape.eye ? 1 : 0, b.shape.eye ? 1 : 0); gl.uniform2f(u.uHeart, a.shape.heart && o.thump ? 1 : 0, b.shape.heart && o.thump ? 1 : 0);
       gl.uniform1f(u.uPupil, o.pupil); gl.uniformMatrix3fv(u.uGaze, false, o.gaze); gl.uniform3f(u.uThump, 1, o.secs, o.thump);
       gl.uniform1f(u.uT, t); gl.uniform1f(u.uTime, o.time); gl.uniform1f(u.uAspect, this.w / this.h); gl.uniform1f(u.uPx, this.canvas.height / 2); gl.uniform1f(u.uFade, o.fade); gl.uniform1f(u.uHot, o.hot); gl.uniform1f(u.uHotK, o.hotK); gl.uniform1f(u.uStir, o.stir);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const n = Math.floor(N * this.share), bare = !(a.shape.jitter || b.shape.jitter);
+      gl.uniform1f(u.uDisc, 0); gl.uniform1f(u.uVeil, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      // The fine work of a shape is only there while the shape stands: it leaves first and comes last.
+      const near = [a.shape.fine && 1 - t / 0.16, b !== a && b.shape.fine && 1 - (1 - t) / 0.16].map((v) => { v = Math.max(0, Math.min(1, v || 0)); return v * v * (3 - 2 * v); }), side = near[0] > 0 ? [a, near[0]] : near[1] > 0 ? [b, near[1]] : null;
+      if (side) { this.fine(...side, true); this.sides(a, b); gl.uniform1f(u.uT, t); gl.uniform2f(u.uEye, a.shape.eye ? 1 : 0, b.shape.eye ? 1 : 0); gl.uniform2f(u.uHeart, a.shape.heart && o.thump ? 1 : 0, b.shape.heart && o.thump ? 1 : 0); } const n = Math.floor(N * this.share), bare = !(a.shape.jitter || b.shape.jitter);
       for (let i = 0; i < (bare ? 1 : this.passes); i++) { gl.uniform1f(u.uPass, i); gl.drawArrays(gl.POINTS, 0, n); }
+      if (side) this.fine(...side, false);
+    }
+    /** The bodies of the planets, or everything on and around them. Both sides are the same shape here, so nothing moves. */
+    fine(s, much, bodies) {
+      const gl = this.gl, u = this.u, f = s.shape.fine, was = {}; gl.bindBuffer(gl.ARRAY_BUFFER, f.buffer); this.bound = [];
+      for (const at of [1, 5]) { gl.vertexAttribPointer(at, 3, gl.SHORT, false, 16, 0); gl.vertexAttribPointer(at + 1, 1, gl.SHORT, false, 16, 6); gl.vertexAttribPointer(at + 2, 3, gl.BYTE, true, 16, 8); gl.vertexAttribPointer(at + 3, 1, gl.BYTE, true, 16, 11); }
+      gl.vertexAttribPointer(0, 4, gl.UNSIGNED_BYTE, false, 16, 12);
+      for (const k of ["A", "B"]) { gl.uniformMatrix3fv(u["uR" + k.toLowerCase()], false, s.m); gl.uniform3f(u["uOff" + k], s.off[0], s.off[1], 0); gl.uniform1f(u["uUnit" + k], s.shape.block.unit / 16000); gl.uniform1f(u["uSize" + k], s.shape.fine.size); gl.uniform1f(u["uGain" + k], 1); gl.uniform1f(u["uFlat" + k], 0); gl.uniform1f(u["uWhite" + k], 0); gl.uniform1f(u["uWood" + k], 0); gl.uniform1f(u["uPale" + k], 1 / 8000); gl.uniform1f(u["uBall" + k], 1); }
+      gl.uniform2f(u.uEye, 0, 0); gl.uniform2f(u.uHeart, 0, 0); gl.uniform1f(u.uT, 0); gl.uniform1f(u.uPass, 0);
+      if (bodies) { gl.uniform1f(u.uDisc, 2 * s.scale * much / 8000); gl.drawArrays(gl.POINTS, 0, f.bodies); gl.uniform1f(u.uDisc, 0); }
+      else { gl.uniform1f(u.uVeil, much); gl.drawArrays(gl.POINTS, f.bodies, Math.floor((f.n - f.bodies) * [1, 0.7, 0.45, 0.3, 0.18][this.level ?? 0])); gl.uniform1f(u.uVeil, 1); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.ownBuffer); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_BYTE, false, 4, 0);
+    }
+    /** Where every dot is at this moment, on its way from `a` to `b`, as a shape of its own. The sums are those of the shader. */
+    freeze(a, b, t, o, Block) {
+      const mix = (x, y, k) => x + (y - x) * k, lim = (x) => Math.max(0, Math.min(1, x)), smooth = (x, y, v) => { v = lim((v - x) / (y - x)); return v * v * (3 - 2 * v); };
+      const jit = (s) => (s.shape.gap ?? 0) * s.shape.jitter * s.scale, wide = (s) => s.shape.size ? s.shape.size * s.scale : Math.max(0.0032, Math.min(0.0078, s.shape.gap * s.scale * 0.4)), L = [-0.42, 0.62, 0.66], P = [-0.62, 0.62, 0.48];
+      const sides = [a, b].map((s) => {
+        const f = s.shape, k = f.block, u = k.unit / 16000, c = [0.00224, 0, 0.62525], G = o.gaze, mark = f.wood || f.pale ? 1 / 8000 : 0;
+        const m = s.m, moves = f.eye || (f.heart && o.thump), gain = (f.gain ?? 1) / 127;
+        return (i, out) => {
+          const j = i * 6, q = i * 12; let x = k.s[j] * u, y = k.s[j + 1] * u, z = k.s[j + 2] * u, a = k.b[q + 8] / 127, b = k.b[q + 9] / 127, d = k.b[q + 10] / 127, l = k.b[q + 11] * gain;
+          if (moves) { if (f.eye) { if (k.s[j + 3]) { [x, y, z] = apply(G, x - c[0], y - c[1], z - c[2]); x += c[0]; y += c[1]; z += c[2]; [a, b, d] = apply(G, a, b, d); } } else [x, y, z] = pump([x, y, z], o.thump, o.secs); }
+          if (a * a + b * b + d * d > 0.1) {
+            let X = m[0] * a + m[3] * b + m[6] * d, Y = m[1] * a + m[4] * b + m[7] * d, Z = m[2] * a + m[5] * b + m[8] * d; const h = Math.sqrt(X * X + Y * Y + Z * Z) || 1; X /= h; Y /= h; Z /= h;
+            if (f.ball) l *= smooth(0.02, 0.3, Z) * (0.72 + 0.68 * Math.max(0, X * P[0] + Y * P[1] + Z * P[2]) ** 1.2 + 0.34 * (1 - lim(Z)) ** 3);
+            else l *= (0.62 + 0.5 * Math.max(0, X * L[0] + Y * L[1] + Z * L[2]) + 0.22 * Math.max(0, 1 - Math.abs(Z)) ** 2.5) * mix(0.1, 1, smooth(-0.3, 0.12, Z));
+          }
+          out[0] = m[0] * x + m[3] * y + m[6] * z; out[1] = m[1] * x + m[4] * y + m[7] * z; out[2] = m[2] * x + m[5] * y + m[8] * z; out[3] = l; out[4] = k.s[j + 3] * mark;
+        };
+      });
+      const A = [0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0], now = new Block(null, 2), T = o.time, [oa, ob] = [a, b].map((s) => Math.max(-1.9, Math.min(1.9, s.off[1]))); // no further away than just out of sight
+      for (let i = 0; i < N; i++) {
+        sides[0](i, A); sides[1](i, B);
+        const turn = lim(0.5 + 0.5 * (A[1] * 0.8 + A[0] * 0.45) / 1.1) * 0.72 + this.mine[i * 4 + 3] * 0.0011; let e = lim(t * 1.75 - turn * 0.75); e = e * e * e * (e * (e * 6 - 15) + 10);
+        let x = mix(A[0], B[0], e), y = mix(A[1], B[1], e), z = mix(A[2], B[2], e); const way = Math.sin(3.14159 * e), much = way * o.stir * Math.min(1.2, 0.3 + Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2])) * 0.2;
+        const dx = much * Math.sin(y * 3.1 + z * 2 + T * 0.5 + 1), dy = much * Math.sin(x * 2.7 - z * 1.7 + 4), dz = much * Math.sin(x * 2.3 + y * 2.9 + 2); x += dx; y += dy; z += dz;
+        const w = 1 - z / 5.2, lit = Math.max(mix(A[3], B[3], e), way * 0.42) * mix(1, Math.max(0.5, Math.min(1.25, 1.05 + z * 0.28)), mix(a.shape.flat ? 0 : 1, b.shape.flat ? 0 : 1, e));
+        const edge = (q) => Math.max(-3.9, Math.min(3.9, q)); now.put(i, edge(x + mix(a.off[0], b.off[0], e) * w), edge(y + mix(oa, ob, e) * w), edge(z), Math.min(1, lit / 2), 0, 0, 0, mix(A[4], B[4], e));
+      }
+      const wood = a.shape.wood || b.shape.wood; return { name: "now", block: now, flat: true, gain: 2, size: mix(wide(a), wide(b), t), gap: mix(jit(a), jit(b), t), jitter: 1, white: mix(a.shape.white ?? 0, b.shape.white ?? 0, t), wood, pale: !wood };
     }
     /** How long the drawing itself takes. Reading one point back waits until it is done. */
     timed(...how) { const gl = this.gl, one = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); wait(); const t = performance.now(); this.draw(...how); wait(); return performance.now() - t; }

@@ -65,7 +65,7 @@
   // Shapes are fetched one at a time: the one you are looking at, then the next, then the one before.
   const coming = new Set(); let busy = false;
   async function near() {
-    if (busy || !projects) return; const k = Math.round(along()), s = [k, k + 1, k - 1].map((j) => stages[j]).find((s, i) => s && !ready(stages.indexOf(s)) && !coming.has(s.name)); if (!s) return;
+    if (busy || !projects) return; const k = Math.round(along()), s = [k, k + 1, k - 1, k + 2, k - 2, k + 3].map((j) => stages[j]).find((s, i) => s && !ready(stages.indexOf(s)) && !coming.has(s.name)); if (!s) return;
     const free = () => { busy = false; void near(); }; busy = true; coming.add(s.name); let first = true;
     await patient(() => want(s.name), () => { if (first) { first = false; free(); } }); coming.delete(s.name); if (first) free();
   }
@@ -86,8 +86,9 @@
   // Which way things are turned. Dragging adds to it.
   let time = 0, drag = null; const own = { yaw: 0, pitch: 0, vy: 0, vp: 0 }, ptr = { x: 0, y: 0, on: false, at: -1e9 }, look = { yaw: 0, pitch: 0 };
   const shapeAt = (k) => k === "loose" ? shapes.get("loose") : k === "old" ? shapes.get(old) : shapes.get(stages[k].name === "chart" ? chart : stages[k].name);
-  const slotOf = (k) => stages[k === "loose" ? 0 : k === "old" ? CHARTS : k];
+  const slotOf = (k) => stages[k === "loose" ? 0 : k === "old" ? CHARTS : k === "now" ? Math.round(pos) : k];
   function pose(k, slot = slotOf(k)) {
+    if (k === "now") return { shape: now, m: [1, 0, 0, 0, 1, 0, 0, 0, 1], scale: 1, off: [0, 0] };
     const f = shapeAt(k), [x, y, w, h] = slot.box, hs = h / V, ws = w / V, scale = f.flat && f.wide ? hs : Math.min(hs / f.half[1], ws / f.half[0]) * 0.965, still = quiet();
     let m; if (f.flat) m = [scale, 0, 0, 0, scale, 0, 0, 0, scale];
     else { const yaw = (f.yaw ?? 0) + (still ? 0 : (f.spin ?? 0) * time + (f.sway ?? 0) * Math.sin(time * 0.2)) + (f.eye ? own.yaw * 0.6 : own.yaw), pitch = (f.pitch ?? 0) + own.pitch; m = times(turnX(pitch), turnY(yaw)).map((v) => v * scale); }
@@ -98,15 +99,24 @@
   // Where the page is, as a number: 2.4 is almost halfway from the third shape to the fourth.
   const along = () => { const y = scrollY; let k = 0; while (k < LAST && y >= stages[k + 1].top - 1) k++; const f = k < LAST ? Math.max(0, Math.min(1, (y - (stages[k + 1].top - V)) / V)) : 0; return k + f; };
   const firm = (f) => Math.max(0, Math.min(1, (f - 0.08) / 0.84));
-  let pos = 0, trans = null; // trans: a morph that runs on its own clock
+  // `trans` is a morph that runs on its own clock. It starts from where the dots are, also when they are between two shapes.
+  let pos = 0, trans = null, now = null, frozen = null, since = 0, away = false;
   const ready = (k) => { const n = stages[k].name; return shapes.has(n === "chart" ? chart : n); };
 
-  function step(dt) {
+  function step(dt, gap) {
     const at = along(), k = Math.floor(at), goal = k + firm(at - k);
     void near();
-    if (trans) { trans.t += dt / trans.long * (trans.next ? 2.2 : 1); if (trans.t >= 1) { const { b, done } = trans; if (typeof b === "number") pos = b; trans = null; done?.(); } return goal; }
-    const now = Math.round(pos);
-    if (Math.abs(goal - pos) > 1.25) { const to = Math.round(goal); if (ready(to) && to !== now) { trans = { a: now, b: to, t: 0, long: quiet() ? 0.3 : 1.3 }; return goal; } if (!ready(to)) return goal; }
+    const plain = quiet(), aim = Math.round(goal); since += dt;
+    // Nobody saw the last part of the way: the shape that belongs here is simply there.
+    if (away && ready(aim)) { away = false; const done = trans?.done; if (!trans || typeof trans.b === "number") { trans = null; pos = aim; done?.(); return goal; } }
+    // Scrolled past a whole shape, or on to another one while on the way: straight there from here, without passing through the others.
+    if (!plain && frozen && since > 0.12 && ready(aim) && (trans ? trans.t < 0.22 && typeof trans.b === "number" && Math.abs(goal - trans.b) > 0.75 && aim !== trans.b : Math.abs(goal - pos) > 1)) {
+      const rest = !trans && pos === Math.round(pos), done = trans?.done; if (!rest) { const f = gfx.freeze(...frozen, window.Shapes.Block); f.buffer = now?.buffer; now = gfx.load(f); }
+      trans = { a: rest ? pos : "now", b: aim, t: 0, long: rest ? 0.8 : 0.7, done }; since = 0; return goal;
+    }
+    // Well on the way to a shape that has already been passed: finish it, only quicker, so that what you see is always a whole shape.
+    if (trans) { trans.t += Math.min(0.12, gap) / trans.long * (trans.next ? 2.2 : typeof trans.b === "number" && aim !== trans.b ? 1.7 : 1); if (trans.t >= 1) { const { b, done } = trans; if (typeof b === "number") pos = b; trans = null; done?.(); } return goal; }
+    if (Math.abs(goal - pos) > 1) { if (plain && ready(aim) && aim !== Math.round(pos)) trans = { a: Math.round(pos), b: aim, t: 0, long: 0.3 }; if (!ready(aim) || trans || !plain) return goal; }
     let next = pos + (goal - pos) * (quiet() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(goal - next) < 0.0004) next = goal;
     if (next > pos && Math.ceil(next) <= LAST && !ready(Math.ceil(next))) next = Math.min(next, Math.floor(pos)); if (next < pos && !ready(Math.floor(next))) next = pos; pos = next; return goal;
   }
@@ -194,18 +204,18 @@
   let last = 0, dim = 1, count = 0, costs = [], least = 0, rose = false, steady = 0, running = false; const stats = (window.__dots = { frames: 0, get level() { return level; }, get pos() { return pos; }, get ratio() { return ratio; } });
   const visible = () => stages.some((s) => scrollY + V > s.top && scrollY < s.top + s.high);
   function frame(now) {
-    running = false; if (document.hidden || !projects) return; const see = visible(); canvas.style.visibility = see ? "visible" : "hidden"; if (!see) { tell(null); void near(); return; }
+    running = false; if (document.hidden || !projects) return; const see = visible(); canvas.style.visibility = see ? "visible" : "hidden"; if (!see) { away = true; tell(null); void near(); return; }
     const gone = (now - last) / 1000, dt = Math.min(0.05, last ? gone : 0.016); last = now; if (!quiet()) time += dt;
-    const goal = step(dt); words(); dim += ((ready(Math.round(goal)) && (trans || wish === chart || Math.round(goal) !== CHARTS) ? 1 : 0.2) - dim) * (quiet() ? 1 : 1 - Math.exp(-dt * 6));
+    const goal = step(dt, Math.max(dt, gone)); words(); dim += ((ready(Math.round(goal)) && (trans || wish === chart || Math.round(goal) !== CHARTS) ? 1 : 0.2) - dim) * (quiet() ? 1 : 1 - Math.exp(-dt * 6));
     if (!drag) { own.yaw += own.vy * dt; own.pitch += own.vp * dt; const f = Math.exp(-dt * 2.6); own.vy *= f; own.vp *= f; own.pitch *= Math.exp(-dt * 0.7); }
     if (aim !== null) { if (drag) aim = null; else { const f = shapes.get("brain2"), to = Math.abs(pos - 1) > 0.6 ? 0 : aim - (f?.yaw ?? 0) - (quiet() ? 0 : (f?.sway ?? 0) * Math.sin(time * 0.2)), off = Math.atan2(Math.sin(to - own.yaw), Math.cos(to - own.yaw)); own.vy = 0; own.yaw += off * (quiet() ? 1 : 1 - Math.exp(-dt * 4)); } } own.pitch = Math.max(-1.1, Math.min(1.1, own.pitch));
-    let a, b, t; if (trans) { t = trans.t; t = t * t * (3 - 2 * t); a = pose(trans.a); b = pose(trans.b); } else { const k = Math.min(LAST, Math.floor(pos)), f = pos - k; t = f; a = pose(k, f > 0 && stages[k].after ? stages[k + 1] : undefined); b = f > 0 ? pose(k + 1) : a; }
+    let a, b, t; if (trans) { t = trans.t; t = trans.a === "now" ? t * (2 - t) : t * t * (3 - 2 * t); a = pose(trans.a); b = pose(trans.b); } else { const k = Math.min(LAST, Math.floor(pos)), f = pos - k; t = f; a = pose(k, f > 0 && stages[k].after ? stages[k + 1] : undefined); b = f > 0 ? pose(k + 1) : a; }
     let fade = dim; if (quiet() && t > 0 && t < 1) { fade = Math.abs(2 * t - 1); t = t < 0.5 ? 0 : 1; }
     const at = !trans && (t === 0 || t === 1) ? (t ? b : a) : null, here = trans ? -1 : Math.round(pos);
     hot = over >= 0 ? over : seek ? 10 : picked; const hotter = hot >= 0 && Math.abs(pos - 1) < 0.5 && !trans ? 1 : 0; if (hot < 0) hot = frame.hot ?? -1; else frame.hot = hot; hotK += (hotter - hotK) * (quiet() ? 1 : 1 - Math.exp(-dt * 8));
     const secs = 60 / bpm; thump = quiet() ? 0 : (thump + dt / secs) % 1;
     { const e = slotOf(stages.findIndex((s) => s.name === "eye")), fresh = ptr.at > now - 6000 || ptr.on, dx = fresh ? ptr.x - e.box[0] - e.box[2] / 2 : Math.sin(time * 0.7) * 160 + Math.sin(time * 1.9) * 60, dy = fresh ? ptr.y - e.box[1] - e.box[3] / 2 : Math.sin(time * 0.53) * 90, lim = (v) => Math.max(-0.4, Math.min(0.4, v * 0.75)); const q = gfx.still || (quiet() && !fresh) ? 0 : quiet() ? 1 : 1 - Math.exp(-dt * 9); look.yaw += (lim(Math.atan2(dx, V * 0.5)) - look.yaw) * q; look.pitch += (lim(Math.atan2(dy, V * 0.5)) - look.pitch) * q; }
-    const how = [a, b, t, { time, fade, hot, hotK, stir: 1, pupil: 1, gaze: times(turnY(look.yaw), turnX(look.pitch)), secs, thump: thump * secs }]; if (gfx.still || ++count % (steady > 3 ? 60 : 12) || !weigh(gfx.timed(...how))) gfx.draw(...how);
+    const how = [a, b, t, { time, fade, hot, hotK, stir: 1, pupil: 1, gaze: times(turnY(look.yaw), turnX(look.pitch)), secs, thump: thump * secs }]; if (gfx.still || ++count % (steady > 3 ? 60 : 12) || !weigh(gfx.timed(...how))) gfx.draw(...how); frozen = how;
     const chartOn = at && here === CHARTS; labels(at, !!chartOn && wish === chart); hit = at && here < CHARTS + 1 ? (ptr.moved ? pick(at) : hit) : -1; ptr.moved = false; if (at && !ptr.on) hit = here === 1 && seek ? held : -1; tell(at);
     stats.frames++;
     const move = !quiet() || trans || Math.abs(goal - pos) > 0.0004; if (move) again();
@@ -216,7 +226,7 @@
     if (ms > 14) steady = 0; costs.push(ms); if (costs.length < 5) return true; const best = Math.min(...costs); costs = []; stats.ms = best;
     // A step up that turned out to be too much is not tried again.
     if (best > 14 && level < 4) { level++; if (rose) least = level; rose = false; } else if (best < 4 && level > least) { level--; rose = true; } else { rose = false; steady++; return true; }
-    steady = 0; gfx.passes = level < 1 ? 3 : level < 3 ? 2 : 1; gfx.share = level < 4 ? 1 : 0.6; measure(); return false;
+    steady = 0; gfx.level = level; gfx.passes = level < 1 ? 3 : level < 3 ? 2 : 1; gfx.share = level < 4 ? 1 : 0.6; measure(); return false;
   }
   const again = () => { if (!running) { running = true; requestAnimationFrame(frame); } }, wake = () => { if (!running) last = 0; again(); };
 
