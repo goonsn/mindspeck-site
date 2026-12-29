@@ -174,7 +174,7 @@
     for (let i = fine.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [fine[i], fine[k]] = [fine[k], fine[i]]; }
     const rows = [...sky.map(([x, y, z, r], j) => [j, [x, y, z, 0, 0, 0, 0, r * (j === 9 ? 0.9 : 0.955)]]), ...fine], data = new ArrayBuffer(rows.length * 16), s = new Int16Array(data), b = new Int8Array(data), u = new Uint8Array(data);
     rows.forEach(([j, [x, y, z, l, nx, ny, nz, mark]], i) => { s.set([x / unit * PLACE, y / unit * PLACE, z / unit * PLACE, mark * 8000], i * 8); b.set([nx * 127, ny * 127, nz * 127, l * 127], i * 16 + 8); u.set([j, rnd() * 256, rnd() * 240, rnd() * 256], i * 16 + 12); });
-    return { block, fine: { data, n: rows.length, bodies: 10, size: tall ? 0.0023 : 0.0029 }, half: tall ? [1.0, 0.98] : [1.25, 0.83], gap: 0.009, jitter: 0.6, labels, spin: 0.06, yaw: -0.12, pitch: tall ? 1 : 0.68, ball: true, pale: true, gain: 1.05 };
+    return { block, fine: { data, n: rows.length, bodies: 10, size: tall ? 0.0023 : 0.0029 }, half: tall ? [1.0, 0.98] : [1.25, 0.83], gap: 0.009, jitter: 0.6, labels, spin: 0.06, yaw: -0.12, pitch: tall ? 1.24 : 0.68, ball: true, pale: true, gain: 1.05 };
   }
 
   const LIMBS = [[0.47, 1.09, 0.12], [-0.4, 1.08, 0.03], [0.08, 0.84, -0.63], [-0.03, 0.68, 0.71], [-0.62, 0.4, -0.46], [0.68, 0.36, -0.32], [-0.64, 0.32, 0.32], [0, 0.32, -0.01], [0.56, 0.25, 0.39]];
