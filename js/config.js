@@ -8,6 +8,6 @@ window.SITE = {
   mac: "https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-mac-arm64.dmg",
   macIntel: "https://github.com/goonsn/mindspeck/releases/latest/download/Mindspeck-mac-x64.dmg",
   // The version that is out and how big each download is. Change these with every release, in index.html too, and add the news to new.html.
-  version: "1.7.8",
+  version: "1.7.9",
   sizes: { windows: "139 MB", android: "28 MB", mac: "145 MB", macIntel: "152 MB" },
 };
