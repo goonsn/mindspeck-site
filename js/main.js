@@ -29,16 +29,16 @@
   // Their first pictures are fetched a little before that. An upright phone gets a film of its own where there is one.
   const tall = matchMedia("(max-width: 760px) and (orientation: portrait)").matches, soon = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) { v.poster = `assets/media/${v.dataset.poster}.webp`; soon.unobserve(v); } }), { rootMargin: "120% 0px" });
   $$("video").forEach((v) => {
-    const says = tall ? v.dataset.phoneSteps : v.parentElement.offsetWidth < 480 ? v.dataset.lowSteps : v.dataset.steps; if (tall && v.dataset.phone) { v.dataset.poster = v.dataset.phone; v.width = 412; v.height = 892; v.classList.add("upright"); $("source", v).src = `assets/media/${v.dataset.phone}.mp4`; v.load(); }
-    v.controls = false; soon.observe(v); seen.observe(v); const b = v.parentElement.querySelector("button"); if (says) steps(v, says.split("|")); if (!b) return;
+    if (tall && v.dataset.phone) { v.dataset.poster = v.dataset.phone; v.width = 412; v.height = 892; v.classList.add("upright"); $("source", v).src = `assets/media/${v.dataset.phone}.mp4`; v.load(); }
+    v.controls = false; soon.observe(v); seen.observe(v); const b = v.parentElement.querySelector("button"); if (v.dataset.steps) steps(v, () => (tall ? v.dataset.phoneSteps : v.parentElement.offsetWidth < 480 ? v.dataset.lowSteps : v.dataset.steps).split("|")); if (!b) return;
     const say = () => { b.textContent = v.paused ? "Play" : "Pause"; b.setAttribute("aria-label", `${v.paused ? "Play" : "Pause"} the film: ${v.getAttribute("aria-label")}`); };
     b.hidden = false; b.onclick = () => { if (v.paused) { delete v.dataset.held; v.play(); } else { v.dataset.held = 1; v.pause(); } }; v.addEventListener("play", say); v.addEventListener("pause", say); say();
   });
 
   // The moments of a film: press one to go there. A red line shows how far it is.
-  function steps(v, all) {
-    const row = document.createElement("div"), at = all.map((s) => +s.split(" ")[0]), bars = all.map((s, i) => { const b = document.createElement("button"), bar = document.createElement("i"); b.type = "button"; b.textContent = s.slice(s.indexOf(" ") + 1); b.append(bar); b.onclick = () => { delete v.dataset.held; const go = () => { v.currentTime = at[i] + 0.05; draw(); }; if (v.readyState) go(); else { v.addEventListener("loadedmetadata", go, { once: true }); if (calm.matches) v.load(); } if (!calm.matches) v.play().catch(() => {}); else v.preload = "auto"; }; row.append(b); return bar; });
-    row.className = "steps"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Moments in the film"); v.parentElement.append(row);
+  function steps(v, says) {
+    const all = says(), row = document.createElement("div"), at = all.map((s) => +s.split(" ")[0]), bars = all.map((s, i) => { const b = document.createElement("button"), bar = document.createElement("i"); b.type = "button"; b.textContent = s.slice(s.indexOf(" ") + 1); b.append(bar); b.onclick = () => { delete v.dataset.held; const go = () => { v.currentTime = at[i] + 0.05; draw(); }; if (v.readyState) go(); else { v.addEventListener("loadedmetadata", go, { once: true }); if (calm.matches) v.load(); } if (!calm.matches) v.play().catch(() => {}); else v.preload = "auto"; }; row.append(b); return bar; });
+    row.className = "steps"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Moments in the film"); v.parentElement.append(row); addEventListener("resize", () => says().forEach((s, i) => { row.children[i].firstChild.data = s.slice(s.indexOf(" ") + 1); }));
     const draw = () => { const now = v.currentTime, end = v.duration || 1e9; bars.forEach((b, i) => { const stop = at[i + 1] ?? end; b.style.transform = `scaleX(${now < at[i] || (!now && !v.played.length) ? 0 : now >= stop ? 1 : (now - at[i]) / (stop - at[i])})`; }); if (!v.paused) requestAnimationFrame(draw); }; v.addEventListener("play", draw); v.addEventListener("seeked", draw);
   }
 
@@ -60,7 +60,7 @@
   let V = 1, W = 1, ratio = 1, level = 0, projects = null, chart = "timeline", wish = chart, old = null;
 
   const measure = () => {
-    V = canvas.offsetHeight; W = document.documentElement.clientWidth; share();
+    const was = [V, W, stack].join(), y = scrollY; V = canvas.offsetHeight; W = document.documentElement.clientWidth; share();
     ratio = Math.min(devicePixelRatio || 1, level === 0 ? 2 : level === 1 ? 1.5 : 1); gfx.size(W, V, ratio);
     for (const s of stages) { s.top = s.el.getBoundingClientRect().top + scrollY; s.high = s.el.offsetHeight; const p = s.pin.getBoundingClientRect(), b = s.slot.getBoundingClientRect(); s.box = [b.left - p.left, b.top - p.top, b.width, b.height]; }
     // Where something else lies between two shapes, the shape goes along with its own part of the page.
@@ -68,14 +68,22 @@
     // From where to where the page is scrolled while one shape turns into the next. In a shared place the words of both stand still meanwhile.
     stages.forEach((s, i) => { const [a, b] = !stack ? [-1, 0] : i === LAST ? [-0.8, -0.12] : s.before ? [-0.4, 0.3] : i === 1 ? [-0.25, 0.45] : [0, 0.7]; s.a = s.top + a * V; s.b = s.top + b * V; });
     for (const [k, f] of shapes) if (f.wide && stale(f)) void makeChart(k);
+    // After a reload the browser puts the page back by itself, and it knows the place in pixels.
+    if (back && !touched) { if (Math.abs(scrollY - y) > 1) { root.style.scrollBehavior = "auto"; scrollTo(0, y); root.style.scrollBehavior = ""; } }
+    else if (spot && ([V, W, stack].join() !== was || performance.now() - sizedAt < 500)) { const [from, to] = span(spot.i); root.style.scrollBehavior = "auto"; scrollTo(0, from + spot.part * (to - from)); root.style.scrollBehavior = ""; }
     mark();
   };
-  // The shapes share one place when there is GSAP to change the words, and when every text fits the window. What you were reading stays where it is.
+  // What you were reading stays there when the window changes its size or a phone is turned: which part it was, and how far into it.
+  let spot = null, sizedAt = -1e9, touched = false; const back = performance.getEntriesByType("navigation")[0]?.type !== "navigate";
+  function span(i) {
+    const s = stages.find((s) => s.el === spots[i]); if (!s) { const r = spots[i].getBoundingClientRect(), y = r.top + scrollY - V / 2; return [y, y + r.height]; }
+    const k = stages.indexOf(s); return [k === 0 ? 0 : s.before ? s.top - V / 2 : s.b, s.after ? s.top + s.high - V / 2 : stages[k + 1].a];
+  }
+  const keep = () => { if (performance.now() - sizedAt < 500) return; if (scrollY < 5) { spot = null; return; } const [from, to] = span(marked); spot = { i: marked, part: Math.max(0, Math.min(1, (scrollY - from) / (to - from))) }; };
+  // The shapes share one place when there is GSAP to change the words, and when every text fits the window.
   function share() {
     const on = !!window.Motion && !quiet() && stages.slice(0, LAST).every((s) => s.pin.offsetHeight <= V + 2); if (on === stack) return;
-    const y = V / 2, at = scrollY > 4 && spots.findLast((s) => s.getBoundingClientRect().top <= y), box = at && at.getBoundingClientRect(), part = at && (y - box.top) / box.height;
     stack = on; root.classList.toggle("stack", on); window.Motion?.stack(on); latch = null; for (const s of stages) { s.shown = null; s.pin.style.removeProperty("--in"); }
-    if (at) { const now = at.getBoundingClientRect(); root.style.scrollBehavior = "auto"; scrollTo(0, scrollY + now.top + part * now.height - y); root.style.scrollBehavior = ""; }
     window.Motion?.refresh();
   }
   const stale = (f) => Math.abs(f.wide - wide()) > 0.01 || f.px !== stages[CHARTS].box[2];
@@ -159,7 +167,7 @@
     // Well on the way to a shape that has already been passed: finish it, only quicker, so that what you see is always a whole shape.
     if (trans) { trans.t += Math.min(0.12, gap) / trans.long * (trans.next ? 2.2 : typeof trans.b === "number" && aim !== trans.b ? 1.7 : 1); if (trans.t >= 1) { const { b, done } = trans; if (typeof b === "number") pos = b; trans = null; done?.(); } return goal; }
     if (Math.abs(goal - pos) > 1) { if (plain && ready(aim) && aim !== Math.round(pos)) trans = { a: Math.round(pos), b: aim, t: 0, long: 0.3 }; if (!ready(aim) || trans || !plain) return goal; }
-    let next = pos + (goal - pos) * (quiet() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(goal - next) < 0.0004) next = goal;
+    const far = goal - pos; let next = pos + (quiet() ? far : Math.sign(far) * Math.min(Math.abs(far) * (1 - Math.exp(-dt * 7)), dt * 2.2)); if (Math.abs(goal - next) < 0.0004) next = goal;
     if (next > pos && Math.ceil(next) <= LAST && !ready(Math.ceil(next))) next = Math.min(next, Math.floor(pos)); if (next < pos && !ready(Math.floor(next))) next = pos; pos = next; return goal;
   }
 
@@ -272,15 +280,15 @@
   }
   const again = () => { if (!running) { running = true; requestAnimationFrame(frame); } }, wake = () => { if (!running) last = 0; again(); };
 
-  let rested = 0; addEventListener("scroll", () => { rode(); mark(); if (stack) { speak(); clearTimeout(rested); rested = setTimeout(() => { speak(); wake(); }, 260); } wake(); }, { passive: true });
+  let rested = 0; addEventListener("scroll", () => { rode(); mark(); keep(); if (stack) { speak(); clearTimeout(rested); rested = setTimeout(() => { speak(); wake(); }, 260); } wake(); }, { passive: true });
   // A link to one part lands there also when the page was still being put together.
-  const land = () => { if (touched || location.hash.length < 2 || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return; root.style.scrollBehavior = "auto"; document.getElementById(location.hash.slice(1))?.scrollIntoView(); root.style.scrollBehavior = ""; }; let touched = false;
+  const land = () => { if (touched || back || location.hash.length < 2) return; root.style.scrollBehavior = "auto"; document.getElementById(location.hash.slice(1))?.scrollIntoView(); root.style.scrollBehavior = ""; };
   for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { touched = true; }, { once: true, passive: true });
   if (document.readyState === "complete") setTimeout(land); else addEventListener("load", () => setTimeout(land, 60));
   // With the Tab key you can reach words that are not there yet. The page goes to them.
   $("main").addEventListener("focusin", (e) => { const s = stack && stages.find((s) => s.text.contains(e.target)); if (!s || !s.text.classList.contains("away")) return; root.style.scrollBehavior = "auto"; scrollTo(0, s.b + V * 0.05); root.style.scrollBehavior = ""; });
- document.addEventListener("visibilitychange", wake); calm.addEventListener("change", wake);
-  let sized = 0; new ResizeObserver(() => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { measure(); wake(); }); }).observe(document.body); addEventListener("resize", () => { measure(); wake(); });
+  document.addEventListener("visibilitychange", wake); calm.addEventListener("change", wake);
+  let sized = 0; new ResizeObserver(() => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { measure(); wake(); }); }).observe(document.body); addEventListener("resize", () => { touched = true; sizedAt = performance.now(); measure(); wake(); });
   addEventListener("pointermove", (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); ptr.on = e.target === canvas && (e.pointerType === "mouse" || !!drag); ptr.moved = true; if (drag && e.pointerId === drag.id) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.far = true; const k = 3.2 / Math.min(W, V); own.yaw += dx * k; if (e.pointerType === "mouse") own.pitch += dy * k; own.vy = dx * k * 40; own.vp = e.pointerType === "mouse" ? dy * k * 40 : 0; drag.x = e.clientX; drag.y = e.clientY; } if (quiet()) wake(); }, { passive: true });
   canvas.addEventListener("pointerdown", (e) => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; own.vy = own.vp = 0; if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId); ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); ptr.on = true; ptr.moved = true; canvas.classList.add("held"); wake(); });
   const drop = (e) => { if (!drag) return; const far = drag.far; drag = null; canvas.classList.remove("held"); ptr.moved = true; if (e.pointerType !== "mouse") ptr.on = !far && e.type === "pointerup"; wake(); }; addEventListener("pointerup", drop); addEventListener("pointercancel", drop);

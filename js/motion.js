@@ -28,7 +28,7 @@
     if (on) {
       if (+g.getProperty(t.rest[0], "opacity") < 0.05) { g.set(lines, { yPercent: 130 * from, opacity: 1 }); g.set(t.rest, { y: 26 * from, opacity: 0 }); }
       t.going = [g.to(lines, { yPercent: 0, opacity: 1, duration: 0.65, ease: "power3.out", stagger: 0.07 }), g.to(t.rest, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out", stagger: 0.05, delay: 0.12 })];
-    } else t.going = [g.to(lines, { yPercent: -130 * from, opacity: t.lines ? 1 : 0, duration: 0.3, ease: "power2.in", stagger: 0.03 }), g.to(t.rest, { y: -18 * from, opacity: 0, duration: 0.25, ease: "power2.in" })];
+    } else t.going = [g.to(lines, { yPercent: -130 * from, opacity: t.lines ? 1 : 0, duration: 0.22, ease: "power2.in", stagger: 0.02 }), g.to(t.rest, { y: -18 * from, opacity: 0, duration: 0.18, ease: "power1.in" })];
   }
   function stack(on) {
     stacked = on; if (on) { void fonts.then(() => { if (stacked) texts.forEach(cut); }); return; }
@@ -46,13 +46,13 @@
     T.batch(rows, { start: "top 92%", once: true, onEnter: (some) => g.to(some, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out", stagger: 0.08, clearProps: "all" }) });
   });
 
-  // The app puts itself together: first the dots, then its menu, its chat and its bars slide in from their own sides. The pieces are cut from the first picture of the film, which then starts.
+  // The app puts itself together: first the dots, then its menu, its chat and its bars slide in from their own sides, once. The pieces are cut from the first picture of the film, which then starts.
   const PARTS = upright ? [[0, 76, 412, 649, 0, 0], [0, 0, 412, 76, 0, -1], [0, 725, 412, 111, 1, 0], [0, 836, 412, 56, 0, 1]] : [[208, 64, 699, 673, 0, 0], [208, 0, 699, 64, 0, -1], [208, 737, 699, 63, 0, 1], [0, 0, 208, 800, -1, 0], [907, 0, 373, 800, 1, 0]];
   const film = $("video[data-steps]"), frame = film.parentElement, open = `assets/media/${upright ? "ask-phone" : "ask"}-open.webp`; film.dataset.poster += "-open"; if (film.poster) film.poster = open;
   T.create({ trigger: frame, start: "top 300%", once: true, onEnter: () => {
     const img = new Image(); img.src = open; img.decode().then(() => {
       if (frame.getBoundingClientRect().top < innerHeight * 0.85) return; const [W, H] = upright ? [412, 892] : [1280, 800], box = document.createElement("div"); box.className = "pieces"; box.setAttribute("aria-hidden", "true"); film.dataset.wait = "1";
-      const tl = g.timeline({ scrollTrigger: { trigger: frame, start: "top 88%", end: "top 32%", scrub: 0.35 }, onComplete: () => { box.hidden = true; delete film.dataset.wait; if (!film.dataset.held) film.play().catch(() => {}); }, onUpdate: () => { if (tl.progress() < 0.8 && box.hidden) { box.hidden = false; film.dataset.wait = "1"; film.pause(); film.currentTime = 0; } } });
+      const tl = g.timeline({ scrollTrigger: { trigger: frame, start: "top 88%", end: () => `top ${Math.max(32, Math.min(64, 100 - (100 * frame.offsetHeight) / innerHeight))}%`, scrub: 0.35 }, onComplete: () => { tl.scrollTrigger.kill(); box.remove(); delete film.dataset.wait; if (!film.dataset.held) film.play().catch(() => {}); } });
       PARTS.forEach(([x, y, w, h, sx, sy], i) => {
         const e = document.createElement("i"); Object.assign(e.style, { left: `${(100 * x) / W}%`, top: `${(100 * y) / H}%`, width: `${(100 * w) / W}%`, height: `${(100 * h) / H}%`, backgroundImage: `url(${open})`, backgroundSize: `${(100 * W) / w}% ${(100 * H) / h}%`, backgroundPosition: `${w === W ? 0 : (100 * x) / (W - w)}% ${h === H ? 0 : (100 * y) / (H - h)}%` }); box.append(e);
         if (i) tl.from(e, { xPercent: 101 * sx, yPercent: 101 * sy, duration: 1, ease: "power2.out" }, 0.25 * (i - 1)); else tl.from(e, { opacity: 0, duration: 0.5, ease: "none" }, 0);
@@ -77,7 +77,6 @@
   // The phones line up as they come.
   mm.add("(min-width: 761px)", () => { $$(".phones figure").forEach((f, i) => g.from(f, { y: [110, 40, 160, 80][i], ease: "none", scrollTrigger: { trigger: ".phones", start: "top bottom", end: "top 42%", scrub: 0.4 } })); });
 
-  document.addEventListener("toggle", () => T.refresh(), true); // an opened question moves what is below it
   window.Motion = { take, words, stack, refresh: () => T.refresh(), off() { stack(false); mm.revert(); T.getAll().forEach((t) => { t.animation?.progress(1); t.kill(); }); $(".pieces")?.remove(); delete film.dataset.wait; root.classList.remove("moves"); window.Motion = null; } };
   dispatchEvent(new Event("motion"));
 })();

@@ -36,7 +36,9 @@ main .text > *, .solid-part, footer { pointer-events: auto; }
 
 .stage { height: 165vh; height: 165svh; }
 /* With motion.js the shapes that follow each other share one place: the words change there while the dots walk. main.js knows these numbers too. */
-.stack .stage + .stage { margin-top: -170svh; scroll-margin-top: -76svh; } .stack .stage { height: 290svh; } .stack #start { height: 245svh; } .stack #dot { height: 210svh; margin-top: -145svh; scroll-margin-top: -51svh; } .stack #body { height: 265svh; scroll-margin-top: -34svh; } .stack #charts { height: 450svh; }
+.stack .stage + .stage { margin-top: -170svh; scroll-margin-top: -76svh; } .stack .stage { height: 290svh; } .stack #start { height: 215svh; } .stack #dot { height: 210svh; margin-top: -145svh; scroll-margin-top: -51svh; } .stack #body { height: 265svh; scroll-margin-top: -34svh; } .stack #charts { height: 450svh; }
+/* Its empty box slides under the first shape when the page is put together. Nobody sees that, and browsers needn't count it as a jump. */
+.stack #dot, .stack #dot .pin { visibility: hidden; } .stack #dot .text { visibility: visible; }
 .stage.last { height: auto; } .text.away, main .text.away > * { pointer-events: none; }
 .pin { --in: 1; position: sticky; top: 0; min-height: 100vh; min-height: 100svh; padding: calc(var(--top) + 20px) calc(var(--side) + 12px) 28px var(--side); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 3vw; align-items: center; overflow: clip; }
 .pin .text { opacity: var(--in); } .slot { position: relative; align-self: stretch; min-width: 0; }
@@ -114,6 +116,8 @@ footer { position: relative; z-index: 1; background: #000; border-top: 1px solid
   .doors .line, .doors .solid { min-height: 50px; } .last .pin { display: flex; padding: calc(var(--top) + 24px) var(--side) 44px; } .last .slot { flex: none; height: 40svh; } .doors { grid-template-columns: 1fr; margin-top: 22px; } .doors > div { padding: 18px; }
   footer { padding: 28px var(--side) 36px; grid-template-columns: 1fr; }
 }
+/* Two lines kept free where one chart's question needs them, so the buttons stay where they are. */
+@media (min-width: 761px) and (max-width: 819px), (max-width: 359px), (max-width: 700px) and (orientation: landscape) { #kind-says { min-height: 2lh; } }
 /* Low windows, such as a phone on its side. */
 /* No room for the projects: searching is enough there. */
 @media (max-height: 700px) and (max-width: 480px), (max-height: 640px) and (max-width: 1100px) { .projects, .pick { display: none; } }
