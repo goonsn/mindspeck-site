@@ -15,6 +15,7 @@
     if (here === "android") says.innerHTML = `Free. Also for ${all("Windows and Mac")}.`;
     if (here === "linux") { get.href = S.source; get.textContent = "See the source"; size.textContent = "There is no ready-made Linux version."; says.innerHTML = `The app runs on ${all("Windows, Mac and Android")}.`; }
     if (here === "ios") {
+      $("[data-see]").remove();
       const url = "https://mindspeck.com/"; size.textContent = "There is no iPhone or iPad app."; says.innerHTML = `Mindspeck runs on ${all("Windows, Mac and Android")}.`;
       if (navigator.share) { get.href = "#download"; get.textContent = "Send the link to your computer"; get.onclick = (e) => { e.preventDefault(); navigator.share({ title: S.name, url }).catch(() => {}); }; } else { get.href = "#app"; get.textContent = "See the app"; }
     } }
@@ -24,37 +25,59 @@
 
   // Films play only while you can see them.
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const seen = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => { if (!isIntersecting) v.pause(); else if (!calm.matches && !v.dataset.held) v.play().catch(() => {}); }), { threshold: 0.25 });
+  const seen = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => { if (!isIntersecting) v.pause(); else if (!calm.matches && !v.dataset.held && !v.dataset.wait) v.play().catch(() => {}); }), { threshold: 0.25 });
   // Their first pictures are fetched a little before that. An upright phone gets a film of its own where there is one.
   const tall = matchMedia("(max-width: 760px) and (orientation: portrait)").matches, soon = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) { v.poster = `assets/media/${v.dataset.poster}.webp`; soon.unobserve(v); } }), { rootMargin: "120% 0px" });
   $$("video").forEach((v) => {
-    if (tall && v.dataset.phone) { v.dataset.poster = v.dataset.phone; v.width = 412; v.height = 892; v.classList.add("upright"); $("source", v).src = `assets/media/${v.dataset.phone}.mp4`; v.load(); }
-    v.controls = false; soon.observe(v); seen.observe(v); const b = v.parentElement.querySelector("button"); if (!b) return;
+    const says = tall ? v.dataset.phoneSteps : v.parentElement.offsetWidth < 480 ? v.dataset.lowSteps : v.dataset.steps; if (tall && v.dataset.phone) { v.dataset.poster = v.dataset.phone; v.width = 412; v.height = 892; v.classList.add("upright"); $("source", v).src = `assets/media/${v.dataset.phone}.mp4`; v.load(); }
+    v.controls = false; soon.observe(v); seen.observe(v); const b = v.parentElement.querySelector("button"); if (says) steps(v, says.split("|")); if (!b) return;
     const say = () => { b.textContent = v.paused ? "Play" : "Pause"; b.setAttribute("aria-label", `${v.paused ? "Play" : "Pause"} the film: ${v.getAttribute("aria-label")}`); };
     b.hidden = false; b.onclick = () => { if (v.paused) { delete v.dataset.held; v.play(); } else { v.dataset.held = 1; v.pause(); } }; v.addEventListener("play", say); v.addEventListener("pause", say); say();
   });
 
+  // The moments of a film: press one to go there. A red line shows how far it is.
+  function steps(v, all) {
+    const row = document.createElement("div"), at = all.map((s) => +s.split(" ")[0]), bars = all.map((s, i) => { const b = document.createElement("button"), bar = document.createElement("i"); b.type = "button"; b.textContent = s.slice(s.indexOf(" ") + 1); b.append(bar); b.onclick = () => { delete v.dataset.held; const go = () => { v.currentTime = at[i] + 0.05; draw(); }; if (v.readyState) go(); else { v.addEventListener("loadedmetadata", go, { once: true }); if (calm.matches) v.load(); } if (!calm.matches) v.play().catch(() => {}); else v.preload = "auto"; }; row.append(b); return bar; });
+    row.className = "steps"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Moments in the film"); v.parentElement.append(row);
+    const draw = () => { const now = v.currentTime, end = v.duration || 1e9; bars.forEach((b, i) => { const stop = at[i + 1] ?? end; b.style.transform = `scaleX(${now < at[i] || (!now && !v.played.length) ? 0 : now >= stop ? 1 : (now - at[i]) / (stop - at[i])})`; }); if (!v.paused) requestAnimationFrame(draw); }; v.addEventListener("play", draw); v.addEventListener("seeked", draw);
+  }
+
   // You are here.
   const rail = $(".rail"), spots = $$("[data-label]"), ticks = spots.map((s) => { const a = document.createElement("a"); a.href = `#${s.id}`; a.innerHTML = `<span>${s.dataset.label}</span><i></i>`; rail.append(a); return a; });
-  const mark = () => { const y = innerHeight * 0.5; let k = 0; spots.forEach((s, i) => { if (s.getBoundingClientRect().top <= y) k = i; }); ticks.forEach((a, i) => (i === k ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))); };
+  const here2 = document.createElement("b"), bar = $(".top"); here2.setAttribute("aria-hidden", "true"); rail.append(here2); let marked = -1, hush = 0;
+  // Where shapes share one place, the next one counts from the middle of the change.
+  const mark = () => {
+    let k = 0; spots.forEach((s, i) => { if (s.getBoundingClientRect().top <= V * (stack && shared(s) ? (i === 1 ? -0.1 : -0.35) : 0.5)) k = i; }); bar.style.setProperty("--p", (scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4)); if (k === marked) return; if (marked >= 0) { rail.classList.add("says"); clearTimeout(hush); hush = setTimeout(() => rail.classList.remove("says"), 1500); }
+    marked = k; here2.style.transform = `translateY(${k * 24}px)`; ticks.forEach((a, i) => (i === k ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+  }, shared = (s) => s.classList.contains("stage") && !!s.previousElementSibling?.classList.contains("stage");
 
   let canvas = $("#dots"); const { PROJECTS, N } = window.Shapes, { turnX, turnY, times, apply } = window.Dots;
   let gfx; try { if (/[?&]still\b/.test(location.search)) throw 0; gfx = new window.Dots.Dots(canvas); } catch { if (!canvas.getContext("2d")) { const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; } gfx = new window.Dots.Still(canvas); }
-  const quiet = () => calm.matches || gfx.still, tone = () => { root.classList.toggle("calm", !!quiet()); root.classList.toggle("by-hand", !!gfx.still); }; tone(); calm.addEventListener("change", tone);
+  const quiet = () => calm.matches || gfx.still, tone = () => { root.classList.toggle("calm", !!quiet()); root.classList.toggle("by-hand", !!gfx.still); }; tone(); calm.addEventListener("change", () => { tone(); if (calm.matches && window.Motion) { const m = window.Motion; m.off(); measure(); } });
 
   const stages = $$(".stage").map((el) => ({ el, pin: $(".pin", el), text: $(".text", el), slot: $(".slot", el), name: el.dataset.shape, id: el.id, top: 0, high: 0, box: [0, 0, 1, 1] }));
-  const CHARTS = stages.findIndex((s) => s.name === "chart"), LAST = stages.length - 1, shapes = new Map(), under = new Map();
+  let stack = false; const CHARTS = stages.findIndex((s) => s.name === "chart"), LAST = stages.length - 1, shapes = new Map(), under = new Map();
   let V = 1, W = 1, ratio = 1, level = 0, projects = null, chart = "timeline", wish = chart, old = null;
 
   const measure = () => {
-    V = canvas.offsetHeight; W = document.documentElement.clientWidth;
+    V = canvas.offsetHeight; W = document.documentElement.clientWidth; share();
     ratio = Math.min(devicePixelRatio || 1, level === 0 ? 2 : level === 1 ? 1.5 : 1); gfx.size(W, V, ratio);
     for (const s of stages) { s.top = s.el.getBoundingClientRect().top + scrollY; s.high = s.el.offsetHeight; const p = s.pin.getBoundingClientRect(), b = s.slot.getBoundingClientRect(); s.box = [b.left - p.left, b.top - p.top, b.width, b.height]; }
     // Where something else lies between two shapes, the shape goes along with its own part of the page.
     stages.forEach((s, i) => { s.after = i === LAST || stages[i + 1].top > s.top + s.high + 2; s.before = i > 0 && stages[i - 1].after; });
+    // From where to where the page is scrolled while one shape turns into the next. In a shared place the words of both stand still meanwhile.
+    stages.forEach((s, i) => { const [a, b] = !stack ? [-1, 0] : i === LAST ? [-0.8, -0.12] : s.before ? [-0.4, 0.3] : i === 1 ? [-0.25, 0.45] : [0, 0.7]; s.a = s.top + a * V; s.b = s.top + b * V; });
     for (const [k, f] of shapes) if (f.wide && stale(f)) void makeChart(k);
     mark();
   };
+  // The shapes share one place when there is GSAP to change the words, and when every text fits the window. What you were reading stays where it is.
+  function share() {
+    const on = !!window.Motion && !quiet() && stages.slice(0, LAST).every((s) => s.pin.offsetHeight <= V + 2); if (on === stack) return;
+    const y = V / 2, at = scrollY > 4 && spots.findLast((s) => s.getBoundingClientRect().top <= y), box = at && at.getBoundingClientRect(), part = at && (y - box.top) / box.height;
+    stack = on; root.classList.toggle("stack", on); window.Motion?.stack(on); latch = null; for (const s of stages) { s.shown = null; s.pin.style.removeProperty("--in"); }
+    if (at) { const now = at.getBoundingClientRect(); root.style.scrollBehavior = "auto"; scrollTo(0, scrollY + now.top + part * now.height - y); root.style.scrollBehavior = ""; }
+    window.Motion?.refresh();
+  }
   const stale = (f) => Math.abs(f.wide - wide()) > 0.01 || f.px !== stages[CHARTS].box[2];
   const wide = () => { const b = stages[CHARTS].box; return Math.min(8, b[2] / b[3]); };
 
@@ -65,10 +88,12 @@
   // Shapes are fetched one at a time: the one you are looking at, then the next, then the one before.
   const coming = new Set(); let busy = false;
   async function near() {
-    if (busy || !projects) return; const k = Math.round(along()), s = [k, k + 1, k - 1, k + 2, k - 2, k + 3].map((j) => stages[j]).find((s, i) => s && !ready(stages.indexOf(s)) && !coming.has(s.name)); if (!s) return;
+    if (busy || !projects) return; const k = Math.round(along()), s = [k, k + 1, k - 1, k + 2, k - 2, k + 3].map((j) => stages[j]).find((s, i) => s && !ready(stages.indexOf(s)) && !coming.has(s.name)); if (!s) { if (stack && k === CHARTS) ahead(); return; }
     const free = () => { busy = false; void near(); }; busy = true; coming.add(s.name); let first = true;
     await patient(() => want(s.name), () => { if (first) { first = false; free(); } }); coming.delete(s.name); if (first) free();
   }
+  // The other charts are made while you look at the first, so none has to be waited for.
+  let ahead = () => { ahead = () => {}; void kinds.reduce((one, b) => one.then(() => makeChart(b.dataset.kind)), Promise.resolve()); };
   async function want(name) {
     if (shapes.has(name)) return;
     if (name === "chart") return makeChart(chart);
@@ -97,14 +122,31 @@
   }
 
   // Where the page is, as a number: 2.4 is almost halfway from the third shape to the fourth.
-  const along = () => { const y = scrollY; let k = 0; while (k < LAST && y >= stages[k + 1].top - 1) k++; const f = k < LAST ? Math.max(0, Math.min(1, (y - (stages[k + 1].top - V)) / V)) : 0; return k + f; };
+  const along = () => { const y = scrollY; let k = 0; while (k < LAST && y >= stages[k + 1].b - 1) k++; const n = stages[k + 1]; return k + (n ? Math.max(0, Math.min(1, (y - n.a) / (n.b - n.a))) : 0); };
   const firm = (f) => Math.max(0, Math.min(1, (f - 0.08) / 0.84));
+  // While the page moves, the change follows it. Once it rests, the change goes on by itself to a whole shape, in the direction you were going, so you never look at half of one.
+  let latch = null, moved = 0, way = 1, lastY = scrollY;
+  function aimed() {
+    const at = along(), k = Math.floor(at), raw = k + firm(at - k); if (!stack) return raw;
+    if (latch !== null && Math.abs(raw - latch) >= 1) latch = null; const f = raw - k;
+    if (latch === null && f > 0 && performance.now() - moved > 240) latch = way > 0 ? k + (f > 0.12 ? 1 : 0) : k + (f < 0.88 ? 0 : 1); return latch ?? raw;
+  }
+  const rode = () => { const d = scrollY - lastY; lastY = scrollY; if (!d) return; moved = performance.now(); way = Math.sign(d); if (latch !== null && (latch - along()) * way <= 0) latch = null; };
+  // Which words are there: those of the whole shape you see or are about to see.
+  function speak(now) {
+    if (!stack) return; const g = aimed(), k = Math.round(g), still = Math.abs(g - k) < 0.28, sure = !projects || away || (Math.abs(pos - k) < 0.3 && !(trans && trans.b !== k && trans.b !== "now"));
+    stages.slice(0, LAST).forEach((s, i) => { const riding = s.before && scrollY < s.b; window.Motion.words(i, riding || (i === k && still && sure) || (s.after && i === k && scrollY >= s.b && (!projects || away || (pos > i - 0.3 && !(trans && trans.b < i)))), way > 0, now); });
+    kindAt();
+  }
+  // Staying with the charts goes through all four. One you press yourself stays until you move on to the next.
+  let passed = 0, later = 0;
+  function kindAt() { const s = stages[CHARTS], k = Math.max(0, Math.min(kinds.length - 1, Math.floor((scrollY - s.b) / (V * 0.7)))); if (k === passed) return; passed = k; clearTimeout(later); later = setTimeout(() => choose(kinds[k].dataset.kind), 90); }
   // `trans` is a morph that runs on its own clock. It starts from where the dots are, also when they are between two shapes.
   let pos = 0, trans = null, now = null, frozen = null, since = 0, away = false;
   const ready = (k) => { const n = stages[k].name; return shapes.has(n === "chart" ? chart : n); };
 
   function step(dt, gap) {
-    const at = along(), k = Math.floor(at), goal = k + firm(at - k);
+    const goal = aimed();
     void near();
     const plain = quiet(), aim = Math.round(goal); since += dt;
     // Nobody saw the last part of the way: the shape that belongs here is simply there.
@@ -122,7 +164,7 @@
   }
 
   // Words fade before the next shape arrives, so they never lie on it.
-  function words() { stages.forEach((s, i) => { const r = s.pin.getBoundingClientRect().top / V, o = r > 0 ? 1 - (r - 0.06) / 0.4 : 1 + (r + 0.04) / 0.3; const v = Math.max(0, Math.min(1, (s.after && r < 0) || (s.before && r > 0) ? 1 : o)).toFixed(3); if (s.shown !== v) { s.shown = v; s.pin.style.setProperty("--in", v); } }); }
+  function words() { if (stack) return speak(); stages.forEach((s, i) => { const r = s.pin.getBoundingClientRect().top / V, o = r > 0 ? 1 - (r - 0.06) / 0.4 : 1 + (r + 0.04) / 0.3; const v = Math.max(0, Math.min(1, (s.after && r < 0) || (s.before && r > 0) ? 1 : o)).toFixed(3); if (s.shown !== v) { s.shown = v; s.pin.style.setProperty("--in", v); } }); }
 
   // Labels of the charts.
   const board = $(".labels"); let written = "";
@@ -197,7 +239,7 @@
   // The one pressed last counts, also when an earlier one takes longer to come.
   function choose(name) {
     if (name === wish) return; wish = name; kinds.forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === name)); $("#kind-says").textContent = $(`[data-kind="${name}"]`).dataset.says; measure();
-    const go = async () => { wake(); await makeChart(name); if (wish !== name || chart === name) return; if (trans) { trans.next = true; trans.done = go; return; } old = chart; chart = name; if (Math.round(pos) === CHARTS && !quiet()) trans = { a: "old", b: CHARTS, t: 0, long: 1.6 }; wake(); };
+    const go = async () => { wake(); await makeChart(name); if (wish !== name || chart === name) return; if (trans) { trans.next = true; trans.done = go; return; } old = chart; chart = name; if (Math.round(pos) === CHARTS && !quiet()) trans = { a: "old", b: CHARTS, t: 0, long: 1.3 }; wake(); };
     if (trans) { trans.next = true; trans.done = go; } else void go();
   }
 
@@ -209,7 +251,7 @@
     const goal = step(dt, Math.max(dt, gone)); words(); dim += ((ready(Math.round(goal)) && (trans || wish === chart || Math.round(goal) !== CHARTS) ? 1 : 0.2) - dim) * (quiet() ? 1 : 1 - Math.exp(-dt * 6));
     if (!drag) { own.yaw += own.vy * dt; own.pitch += own.vp * dt; const f = Math.exp(-dt * 2.6); own.vy *= f; own.vp *= f; own.pitch *= Math.exp(-dt * 0.7); }
     if (aim !== null) { if (drag) aim = null; else { const f = shapes.get("brain2"), to = Math.abs(pos - 1) > 0.6 ? 0 : aim - (f?.yaw ?? 0) - (quiet() ? 0 : (f?.sway ?? 0) * Math.sin(time * 0.2)), off = Math.atan2(Math.sin(to - own.yaw), Math.cos(to - own.yaw)); own.vy = 0; own.yaw += off * (quiet() ? 1 : 1 - Math.exp(-dt * 4)); } } own.pitch = Math.max(-1.1, Math.min(1.1, own.pitch));
-    let a, b, t; if (trans) { t = trans.t; t = trans.a === "now" ? t * (2 - t) : t * t * (3 - 2 * t); a = pose(trans.a); b = pose(trans.b); } else { const k = Math.min(LAST, Math.floor(pos)), f = pos - k; t = f; a = pose(k, f > 0 && stages[k].after ? stages[k + 1] : undefined); b = f > 0 ? pose(k + 1) : a; }
+    let a, b, t; if (trans) { t = trans.t; t = trans.a === "now" ? t * (2 - t) : t * t * (3 - 2 * t); a = pose(trans.a); b = pose(trans.b); } else { const k = Math.min(LAST, Math.floor(pos)), f = pos - k; t = f; a = pose(k, stages[k].after && k < LAST && stages[k + 1].pin.getBoundingClientRect().top < V ? stages[k + 1] : undefined); b = f > 0 ? pose(k + 1) : a; }
     let fade = dim; if (quiet() && t > 0 && t < 1) { fade = Math.abs(2 * t - 1); t = t < 0.5 ? 0 : 1; }
     const at = !trans && (t === 0 || t === 1) ? (t ? b : a) : null, here = trans ? -1 : Math.round(pos);
     hot = over >= 0 ? over : seek ? 10 : picked; const hotter = hot >= 0 && Math.abs(pos - 1) < 0.5 && !trans ? 1 : 0; if (hot < 0) hot = frame.hot ?? -1; else frame.hot = hot; hotK += (hotter - hotK) * (quiet() ? 1 : 1 - Math.exp(-dt * 8));
@@ -230,7 +272,14 @@
   }
   const again = () => { if (!running) { running = true; requestAnimationFrame(frame); } }, wake = () => { if (!running) last = 0; again(); };
 
-  addEventListener("scroll", () => { mark(); wake(); }, { passive: true }); document.addEventListener("visibilitychange", wake); calm.addEventListener("change", wake);
+  let rested = 0; addEventListener("scroll", () => { rode(); mark(); if (stack) { speak(); clearTimeout(rested); rested = setTimeout(() => { speak(); wake(); }, 260); } wake(); }, { passive: true });
+  // A link to one part lands there also when the page was still being put together.
+  const land = () => { if (touched || location.hash.length < 2 || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return; root.style.scrollBehavior = "auto"; document.getElementById(location.hash.slice(1))?.scrollIntoView(); root.style.scrollBehavior = ""; }; let touched = false;
+  for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { touched = true; }, { once: true, passive: true });
+  if (document.readyState === "complete") setTimeout(land); else addEventListener("load", () => setTimeout(land, 60));
+  // With the Tab key you can reach words that are not there yet. The page goes to them.
+  $("main").addEventListener("focusin", (e) => { const s = stack && stages.find((s) => s.text.contains(e.target)); if (!s || !s.text.classList.contains("away")) return; root.style.scrollBehavior = "auto"; scrollTo(0, s.b + V * 0.05); root.style.scrollBehavior = ""; });
+ document.addEventListener("visibilitychange", wake); calm.addEventListener("change", wake);
   let sized = 0; new ResizeObserver(() => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { measure(); wake(); }); }).observe(document.body); addEventListener("resize", () => { measure(); wake(); });
   addEventListener("pointermove", (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); ptr.on = e.target === canvas && (e.pointerType === "mouse" || !!drag); ptr.moved = true; if (drag && e.pointerId === drag.id) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.far = true; const k = 3.2 / Math.min(W, V); own.yaw += dx * k; if (e.pointerType === "mouse") own.pitch += dy * k; own.vy = dx * k * 40; own.vp = e.pointerType === "mouse" ? dy * k * 40 : 0; drag.x = e.clientX; drag.y = e.clientY; } if (quiet()) wake(); }, { passive: true });
   canvas.addEventListener("pointerdown", (e) => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; own.vy = own.vp = 0; if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId); ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); ptr.on = true; ptr.moved = true; canvas.classList.add("held"); wake(); });
@@ -240,7 +289,8 @@
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); projects = null; root.classList.remove("ready"); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
 
   // Open: the loose dots gather into the brain.
-  measure();
+  // motion.js comes last, so the dots never wait for it.
+  measure(); const join = () => { window.Motion.take(stages.slice(0, LAST).map((s) => s.text)); measure(); if (stack) speak(true); wake(); land(); }; if (window.Motion) join(); else addEventListener("motion", join, { once: true });
   patient(() => window.Shapes.file("brain")).then((f) => {
     window.Shapes.learn(f.block); projects = new Uint8Array(N); PROJECTS.forEach((p, j) => p.rows.forEach((i) => { projects[i] = j; })); gfx.own(projects); shapes.set("brain", gfx.load(f)); if (word.value) search();
     const at = Math.round(along()); if (at === 0 && !quiet() && performance.now() < 1500) { shapes.set("loose", gfx.load(window.Shapes.loose())); trans = { a: "loose", b: 0, t: 0, long: 2.4, done: () => { gfx.free(shapes.get("loose")); shapes.delete("loose"); } }; }
