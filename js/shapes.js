@@ -181,7 +181,7 @@
 
   // The logo: a small disc of dots for every dot in the picture.
   async function logo() {
-    const text = await fetch(new URL("../assets/logo.svg", HERE)).then((r) => r.text()), at = [...text.matchAll(/M(\d+) (\d+)h0/g)].map((m) => [(m[1] - 32) / 27, (31 - m[2]) / 27]), block = new Block(), rows = order((i, k) => brain.at(i, k), Array.from({ length: N }, (_, i) => i)), spots = [];
+    const text = await fetch(new URL("../assets/logo.svg", HERE)).then((r) => { if (!r.ok) throw new Error("logo could not be loaded"); return r.text(); }), at = [...text.matchAll(/M(\d+) (\d+)h0/g)].map((m) => [(m[1] - 32) / 27, (31 - m[2]) / 27]), block = new Block(), rows = order((i, k) => brain.at(i, k), Array.from({ length: N }, (_, i) => i)), spots = [];
     for (let i = 0; i < N; i++) { const [x, y] = at[i % at.length], k = Math.floor(i / at.length), r = 0.0275 * Math.sqrt((k + 0.4) / Math.ceil(N / at.length)), a = k * 2.399963; spots.push([x + Math.cos(a) * r, y + Math.sin(a) * r, 0, 1]); }
     order((i, k) => spots[i][k] ?? 0, spots.map((_, i) => i)).forEach((s, i) => block.put(rows[i], ...spots[s]));
     return { block, half: [1.02, 0.95], flat: true, jitter: 0, white: 1, size: 0.02 };
@@ -206,7 +206,8 @@
   if (!self.document) {
     onmessage = async ({ data: { id, name, args, start } }) => {
       if (start) return learn(new Block(start));
-      const f = await make[name](...args), { buffer, unit } = f.block; postMessage({ id, f: { ...f, block: null }, buffer, unit }, f.fine ? [buffer, f.fine.data] : [buffer]);
+      // The logo is fetched, and that can fail. The page has to hear of it, or it would wait for ever.
+      let f; try { f = await make[name](...args); } catch (e) { return postMessage({ id, failed: e.message }); } const { buffer, unit } = f.block; postMessage({ id, f: { ...f, block: null }, buffer, unit }, f.fine ? [buffer, f.fine.data] : [buffer]);
     };
     return;
   }
@@ -215,12 +216,12 @@
     if (worker !== null) return worker;
     try {
       worker = new Worker(HERE); worker.postMessage({ start: brain.buffer });
-      worker.onmessage = ({ data: { id, f, buffer, unit } }) => { waiting.get(id).done({ ...f, block: new Block(buffer, unit) }); waiting.delete(id); };
+      worker.onmessage = ({ data: { id, f, buffer, unit, failed } }) => { const w = waiting.get(id); waiting.delete(id); if (!w) return; if (failed) w.fail(new Error(failed)); else w.done({ ...f, block: new Block(buffer, unit) }); };
       worker.onerror = () => { worker = false; for (const w of waiting.values()) w.done(make[w.name](...w.args)); waiting.clear(); };
     } catch { worker = false; }
     return worker;
   }
-  const build = (name, ...args) => new Promise((done) => { const w = help(); if (!w) return done(make[name](...args)); waiting.set(++turn, { done, name, args }); w.postMessage({ id: turn, name, args }); });
+  const build = (name, ...args) => new Promise((done, fail) => { const w = help(); if (!w) return done(make[name](...args)); waiting.set(++turn, { done, fail, name, args }); w.postMessage({ id: turn, name, args }); });
 
   window.Shapes = { N, STEP, PROJECTS, Block, file, learn, loose, build, random };
 })();
